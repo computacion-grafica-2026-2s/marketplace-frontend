@@ -11,7 +11,7 @@ import { getQuotation } from "@/lib/api/quotations";
 import type { ProductParameter, Quotation } from "@/lib/api/types";
 import { countdownUntil, formatDateOnly, formatDateTimeWithZone, useNow } from "@/lib/datetime";
 import { formatDecimal, formatMoney } from "@/lib/money";
-import { describeConfiguration } from "@/lib/quotations/configuration";
+import { describeConfiguration, type ConfigurationRow } from "@/lib/quotations/configuration";
 import { isTerminalStatus } from "@/lib/quotations/status";
 import { useResource } from "@/lib/useResource";
 import { StatusBadge } from "./StatusBadge";
@@ -26,7 +26,7 @@ const STAGES = [
 function workingDays(value: string): string {
   return `${formatDecimal(value)} working ${value === "1" ? "day" : "days"}`;
 }
-function Expiration({ quotation }: { quotation: Quotation }) {
+export function Expiration({ quotation }: { quotation: Quotation }) {
   const now = useNow();
   const accepted = quotation.status === "ACCEPTED";
   const countdown = countdownUntil(quotation.expires_at, now);
@@ -54,7 +54,7 @@ function Expiration({ quotation }: { quotation: Quotation }) {
     </Card>
   );
 }
-function Estimate({ quotation }: { quotation: Quotation }) {
+export function Estimate({ quotation }: { quotation: Quotation }) {
   const durations = quotation.stage_durations;
   const date = quotation.estimated_delivery_date;
   return (
@@ -90,7 +90,7 @@ function Estimate({ quotation }: { quotation: Quotation }) {
     </Card>
   );
 }
-function Price({ quotation }: { quotation: Quotation }) {
+export function Price({ quotation }: { quotation: Quotation }) {
   const total = quotation.total_price;
   return (
     <Card title="Price">
@@ -123,6 +123,24 @@ function Price({ quotation }: { quotation: Quotation }) {
         </>
       ) : (
         <p className="muted">The price is not available yet.</p>
+      )}
+    </Card>
+  );
+}
+export function ConfigurationCard({ rows }: { rows: ConfigurationRow[] }) {
+  return (
+    <Card title="Configuration">
+      {rows.length > 0 ? (
+        <dl className="definition-list">
+          {rows.map((row) => (
+            <div className="definition-row" key={row.name}>
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="muted">No configuration values.</p>
       )}
     </Card>
   );
@@ -163,20 +181,7 @@ function Body({
           Please request a new quotation from the product page.
         </Alert>
       ) : null}
-      <Card title="Configuration">
-        {rows.length > 0 ? (
-          <dl className="definition-list">
-            {rows.map((row) => (
-              <div className="definition-row" key={row.name}>
-                <dt>{row.label}</dt>
-                <dd>{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="muted">No configuration values.</p>
-        )}
-      </Card>
+      <ConfigurationCard rows={rows} />
       <Price quotation={quotation} />
       <Estimate quotation={quotation} />
       <Expiration quotation={quotation} />

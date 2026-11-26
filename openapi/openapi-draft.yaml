@@ -1,4 +1,4 @@
-# Copy of docs/phase3/openapi-draft.yaml from marketplace-platform (marketplace_proj) at commit eb31a42.
+# Copy of docs/phase3/openapi-draft.yaml from marketplace-platform (marketplace_proj) at commit aa5c530.
 # Do not edit by hand. Replace it with the backend /openapi.json once the backend publishes the final contract (see README, "API types").
 openapi: 3.0.3
 info:
@@ -693,13 +693,13 @@ components:
         id: { type: string, format: uuid }
         status: { $ref: '#/components/schemas/QuotationStatusValue' }
         progress_step: { type: integer, description: 1 to 6 for the progress indicator }
-        failure_reason: { type: string, description: Safe, non-technical }
+        failure_reason: { type: string, description: "Safe, non-technical" }
         expires_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     Money:
       type: object
       properties:
-        amount: { type: string, example: '248.60', description: Decimal string, never a float }
+        amount: { type: string, example: '248.60', description: "Decimal string, never a float" }
         currency: { type: string, example: USD }
     StageDurations:
       type: object
