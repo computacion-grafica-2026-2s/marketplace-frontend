@@ -2,7 +2,7 @@
 
 Next.js (App Router) and TypeScript frontend of the parametric marketplace. The frontend renders what the API returns. It contains no business rules (price, schedule, stock). Design documents live in the platform repository (`marketplace-platform`, `docs/`). Repository rules for contributors and agents are in [`.kiro/steering/frontend.md`](.kiro/steering/frontend.md).
 
-Current scope (F1 to F3): foundation and authentication, product catalog and the parameter-driven configurator, and the quotation flow (progress, history, detail). Confirmation, orders and admin come in later tasks.
+Current scope (F1 to F4): foundation and authentication, product catalog and the parameter-driven configurator, the quotation flow (progress, history, detail), and order confirmation with the order pages. Admin comes in a later task.
 
 ## Requirements
 
@@ -64,7 +64,7 @@ Pages under `src/app/(protected)/` are wrapped by `RequireAuth`. Without a sessi
 ## Tests
 
 - Unit and component tests (`npm test`) run the real fetch wrapper against MSW handlers that mirror the auth contract (`src/test/api-mock.ts`). They cover bearer attach, refresh once on 401, shared refresh, no retry loop, error envelope, route protection, login, register, logout, and that localStorage/sessionStorage/cookies are never used.
-- Playwright: `e2e/auth-smoke.spec.ts` (redirect of anonymous users, register, login, reload restoring the session, logout) and `e2e/catalog-configurator.spec.ts` (dashboard, product page, valid 1200 and server `NOT_IN_STEP` for 1205 on the seeded INTERIOR_STUDY product). `e2e/quotation-flow.spec.ts` covers the quotation flow (F3): the scripted pipeline against the mock API, and one test against the real backend. The real backend allows 5 registrations per hour per IP and each test registers its own user, so a full real-backend run needs a fresh backend process (or 3 registrations left).
+- Playwright: `e2e/auth-smoke.spec.ts` (redirect of anonymous users, register, login, reload restoring the session, logout) and `e2e/catalog-configurator.spec.ts` (dashboard, product page, valid 1200 and server `NOT_IN_STEP` for 1205 on the seeded INTERIOR_STUDY product). `e2e/quotation-flow.spec.ts` covers the quotation flow (F3): the scripted pipeline against the mock API, and one test against the real backend. The real backend allows 5 registrations per hour per IP and each test registers its own user, so a full real-backend run needs a fresh backend process (or 3 registrations left). `e2e/confirmation-flow.spec.ts` covers F4 (see the F4 section).
   - Mock mode (default): `npx playwright install chromium` once, then `npm run test:e2e`. Playwright starts `e2e/mock-api.mjs` (port 4010) and `next dev` (port 3000) wired to it.
   - Real backend: start the stack (for example the platform Compose file, frontend on `http://localhost:3000`, built with the matching `NEXT_PUBLIC_API_BASE_URL`), then run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. No servers are started in this mode.
 
@@ -89,6 +89,19 @@ Routes (all protected, header link "My quotations"): `/quotations` (history), `/
 - **History page**: 10 per page, newest first as returned by the API, status badge, price, link to the detail, empty and error states, Previous and Next.
 - **Mock API**: every `GET /quotations/{id}/status` moves the scripted pipeline one step. Destination country `XF` ends in FAILED (`MATERIAL_PRICE_MISSING`), `XR` in REQUIRES_REVIEW (`ESTIMATE_UNAVAILABLE`).
 - **Real backend note**: the seed has a transport rate for country `CO` only. Other countries end in REQUIRES_REVIEW (`ESTIMATE_UNAVAILABLE`). Until the CAD worker exists the pipeline stops at GENERATING_CAD.
+
+## Confirmation and orders (F4)
+
+Routes: `/confirm/[token]` (public, no login needed to see the preview), `/orders` and `/orders/[id]` (protected, header link "My orders").
+
+- **API**: `src/lib/api/confirmations.ts` (`previewConfirmation`, `confirmOrder`) and `orders.ts` (`listOrders`, `getOrder`). The draft `Order` has four fields. The live backend also returns `product_name`, `total_price` and `estimated_delivery_date` (null when the quotation has none), so `types.ts` adds them as optional and nullable.
+- **Preview** (`components/confirmation/ConfirmOrder.tsx`): on load the page calls `GET /confirmations/{token}` only. It never confirms by itself, also not after login. The summary reuses the F3 cards (configuration, price, delivery estimate with the API's disclaimer, expiry with time zone and countdown). The "Confirm order" button calls `POST /confirmations/{token}` once: it is disabled while the request runs and a ref blocks a second call in the same tick. The backend is idempotent as well, so a repeat returns the same order.
+- **Login**: a visitor without a session sees the preview and a hint. The button leads to `/login?next=/confirm/<token>`. `safeNextPath` accepts only a same-origin relative path, and after login the customer lands on the same URL and must press the button again.
+- **Outcomes**: `lib/confirmation/outcomes.ts` is the only place that maps outcomes to customer copy, with the `UNKNOWN` fallback for anything unexpected. Covered: success (order and link), already confirmed (`reason=ALREADY_CONFIRMED`, link to the order from `quotation.order_id`, else to the quotation), `QUOTATION_EXPIRED`, `TOKEN_REVOKED`, `INVALID_STATUS`, `INSUFFICIENT_STOCK` (nothing was reserved, link to the product page), 404 ("not valid or belongs to another account"), 401 (log in), 429 with the `Retry-After` hint, network error with retry. Codes, API messages and material names are never shown.
+- **Privacy**: the route sends `Referrer-Policy: no-referrer` (`next.config.ts` headers, plus `Cache-Control: no-store`) and the page renders `<meta name="referrer" content="no-referrer">` and `noindex` (page `metadata`). The title is fixed. `error.tsx` of the route ignores the error object. The dev server does not log `/confirm/*` requests (`logging.incomingRequests.ignore`). `apiFetch` never logs and its errors never contain the URL. Tests spy on every `console` method and check the token is absent. A deployment must not log request paths of `/confirm/*` either (proxy access logs, and uvicorn without `--no-access-log` on the backend).
+- **Orders**: `/orders` is paginated (10 per page, newest first as returned) with status badges (Confirmed, In production, Completed, Cancelled, Reservation failed; an unknown status gets a neutral badge), empty and error states. `/orders/[id]` shows status, confirmation date with time zone, price, delivery date, a link to the quotation, and the disclaimer text from the quotation when it loads. The quotation detail links to `/orders/{id}` when `order_id` is set.
+- **Mock API**: `GET /api/v1/__mock/token?email=<owner>&scenario=success|expired|revoked|stock|confirmed` (mock only) creates a SENT quotation with a token. The mock serves `/confirmations/{token}` and `/orders`.
+- **Real-backend Playwright** (`e2e/confirmation-flow.spec.ts`): needs the backend with the quotation worker, the email worker and the mock CAD worker, Mailpit as SMTP (`APP_BASE_URL` set to the frontend origin), and a frontend started with the backend URL. Set `E2E_BASE_URL`, `E2E_MAILPIT_URL` (default `http://127.0.0.1:8025`) and `E2E_PG_CONTAINER` (the PostgreSQL Docker container, used to set the stock of `WOOD_CHAIR` with `psql`: 0 for the insufficient-stock test, 20 for the success test). The test reads the confirm link from the Mailpit HTTP API and never prints it.
 
 ## Docker
 

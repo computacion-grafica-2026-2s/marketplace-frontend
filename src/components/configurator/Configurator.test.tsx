@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -102,15 +102,28 @@ describe("server validation request", () => {
     );
   });
   it("debounces: several keystrokes produce one request", async () => {
-    const { mock, user } = setup({}, parameterFixture, 120);
+    // The debounce timer is faked, so the result does not depend on how fast the machine types.
+    const { mock } = setup({}, parameterFixture, 120);
     await waitFor(() => expect(mock.validateBodies).toHaveLength(1));
     const width = screen.getByLabelText("Width (mm)");
-    await user.clear(width);
-    await user.type(width, "1250");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (const value of ["", "1", "12", "125", "1250"]) {
+        fireEvent.change(width, { target: { value } });
+      }
+      // Five edits happened, no time has passed: nothing was sent and one timer is pending
+      // (every earlier timer was cleared by the next keystroke).
+      expect(mock.validateBodies).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(120);
+    } finally {
+      vi.useRealTimers();
+    }
     await waitFor(() => expect(mock.validateBodies).toHaveLength(2));
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(mock.validateBodies).toHaveLength(2);
     expect(mock.validateBodies[1]).toMatchObject({ configuration: { width: "1250" } });
+    // Nothing else is scheduled, so no further request can follow.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(mock.validateBodies).toHaveLength(2);
   });
   it("omits an emptied optional number from the configuration", async () => {
     const { mock, user } = setup();
@@ -228,12 +241,20 @@ describe("client-side mirror gives immediate feedback", () => {
 });
 describe("submit gating", () => {
   it("is disabled until valid, disabled again while a changed value is being checked", async () => {
-    const { user } = setup();
+    setup();
     expect(submit()).toBeDisabled();
     await waitFor(() => expect(submit()).toBeEnabled());
     expect(screen.getByText("The configuration is valid.")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Width (mm)"), "0");
-    expect(submit()).toBeDisabled();
+    // The debounce timer is faked: the changed value stays "being checked" for as long as the test
+    // wants, so the assertion does not race against the real timer and the response.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.change(screen.getByLabelText("Width (mm)"), { target: { value: "12000" } });
+      expect(submit()).toBeDisabled();
+      vi.advanceTimersByTime(DELAY);
+    } finally {
+      vi.useRealTimers();
+    }
     await waitFor(() => expect(submit()).toBeEnabled());
   });
   it("stays disabled and offers a retry when the validation request fails", async () => {

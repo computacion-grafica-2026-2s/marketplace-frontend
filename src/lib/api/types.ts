@@ -59,3 +59,23 @@ export type Quotation = Required<
 export type QuotationPage = Required<Omit<components["schemas"]["QuotationPage"], "items">> & {
   items: Quotation[];
 };
+
+/**
+ * The draft Order has four fields. The live backend adds a product name, the total and the delivery
+ * date copied from the quotation (null when the quotation has none). All are shown as returned.
+ */
+export type Order = Required<components["schemas"]["Order"]> & {
+  product_name?: string | null;
+  total_price?: Money | null;
+  estimated_delivery_date?: string | null;
+};
+export type OrderStatusValue = Order["status"];
+export type OrderPage = Required<Omit<components["schemas"]["OrderPage"], "items">> & {
+  items: Order[];
+};
+/** `reason` is null while the quotation can be confirmed and "ALREADY_CONFIRMED" once an order exists. */
+export interface ConfirmationPreview {
+  quotation: Quotation;
+  can_confirm: boolean;
+  reason?: string | null;
+}

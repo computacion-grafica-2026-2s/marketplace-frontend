@@ -631,7 +631,7 @@ export interface components {
             status: components["schemas"]["QuotationStatusValue"];
             /** @description 1 to 6 for the progress indicator */
             progress_step?: number;
-            /** @description Safe */
+            /** @description Safe, non-technical */
             failure_reason?: string;
             /** Format: date-time */
             expires_at?: string;
@@ -640,7 +640,7 @@ export interface components {
         };
         Money: {
             /**
-             * @description Decimal string
+             * @description Decimal string, never a float
              * @example 248.60
              */
             amount?: string;
