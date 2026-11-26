@@ -1,13 +1,11 @@
-import Link from "next/link";
-import { Card } from "@/components/ui/Card";
-/** Placeholder. The real progress page (polling and status) is task F3. */
-export default function QuotationProgressPage() {
-  return (
-    <Card title="Quotation received">
-      <p className="muted">We received your quotation request.</p>
-      <p>
-        <Link href="/">Back to products</Link>
-      </p>
-    </Card>
-  );
+import { QuotationProgress } from "@/components/quotations/QuotationProgress";
+
+export default async function QuotationProgressPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  // Keyed by id so that a different quotation never shows the state of the previous one.
+  return <QuotationProgress key={id} id={id} />;
 }
