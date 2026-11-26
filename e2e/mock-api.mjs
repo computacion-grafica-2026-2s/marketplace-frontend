@@ -265,6 +265,86 @@ function validateConfig(defs, config) {
     ? { valid: false, normalized_configuration: null, errors }
     : { valid: true, normalized_configuration: normalized, errors: [] };
 }
+// Quotations. The pipeline is scripted by the number of status requests so tests stay fast and
+// deterministic: PENDING, CALCULATING, GENERATING_CAD, GENERATING_PDF, SENDING_EMAIL, SENT.
+// The destination country selects the scenario: "XF" ends in FAILED (MATERIAL_PRICE_MISSING),
+// "XR" ends in REQUIRES_REVIEW (ESTIMATE_UNAVAILABLE), anything else ends in SENT.
+// The values are those of the seeded INTERIOR_STUDY with table_width 1200.
+const quotations = [];
+const PIPELINE = [
+  "PENDING",
+  "CALCULATING",
+  "GENERATING_CAD",
+  "GENERATING_PDF",
+  "SENDING_EMAIL",
+  "SENT",
+];
+function currentStatus(q) {
+  if (q.country === "XF" && q.polls >= 2) return "FAILED";
+  if (q.country === "XR" && q.polls >= 2) return "REQUIRES_REVIEW";
+  return PIPELINE[Math.min(q.polls, PIPELINE.length - 1)];
+}
+const expiresAt = (q) => new Date(q.createdAt.getTime() + 7 * 24 * 3600 * 1000).toISOString();
+function statusBody(q) {
+  const status = currentStatus(q);
+  return {
+    id: q.id,
+    status,
+    progress_step: Math.max(1, PIPELINE.indexOf(status) + 1),
+    failure_reason:
+      status === "FAILED"
+        ? "MATERIAL_PRICE_MISSING"
+        : status === "REQUIRES_REVIEW"
+          ? "ESTIMATE_UNAVAILABLE"
+          : null,
+    expires_at: expiresAt(q),
+    updated_at: new Date().toISOString(),
+  };
+}
+function detailBody(q) {
+  const status = currentStatus(q);
+  const calculated = !["PENDING", "CALCULATING", "FAILED", "REQUIRES_REVIEW"].includes(status);
+  return {
+    id: q.id,
+    product: q.product,
+    status,
+    configuration: q.configuration,
+    total_price: calculated ? { amount: "248.60", currency: "USD" } : null,
+    price_breakdown: calculated
+      ? [
+          ["Materials", "43.60"],
+          ["Manufacturing", "160.00"],
+          ["Assembly", "20.00"],
+          ["Packaging", "10.00"],
+          ["Transport", "15.00"],
+          ["Overhead", "0.00"],
+          ["Margin", "0.00"],
+          ["Tax", "0.00"],
+        ].map(([label, amount]) => ({ label, amount }))
+      : [],
+    stage_durations: calculated
+      ? {
+          procurement: "0",
+          fabrication: "5",
+          assembly: "1",
+          packaging: "1",
+          transportation: "3",
+          total: "10",
+        }
+      : null,
+    estimate_status: calculated
+      ? "AVAILABLE"
+      : status === "PENDING" || status === "CALCULATING"
+        ? "PENDING"
+        : "UNAVAILABLE",
+    estimated_delivery_date: calculated ? "2026-12-09" : null,
+    estimate_disclaimer:
+      "Planning estimate in working days, not a carrier commitment. Transportation time is counted in working days as an approximation.",
+    created_at: q.createdAt.toISOString(),
+    expires_at: expiresAt(q),
+    order_id: null,
+  };
+}
 const publicUser = ({ id, name, email, role }) => ({ id, name, email, role });
 
 const server = createServer(async (req, res) => {
@@ -317,9 +397,11 @@ const server = createServer(async (req, res) => {
   const authed = accessTokens.has((req.headers.authorization || "").replace("Bearer ", ""));
   const catalog =
     /^\/api\/v1\/products(?:\/([^/]+))?(?:\/(parameters|validate-configuration))?$/.exec(path);
-  if (catalog || path === `${BASE}/quotations`) {
+  const quotationRoute = /^\/api\/v1\/quotations(?:\/([^/]+))?(?:\/(status))?$/.exec(path);
+  if (catalog || quotationRoute) {
     if (!authed) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
   }
+  const owner = accessTokens.get((req.headers.authorization || "").replace("Bearer ", ""));
   if (catalog) {
     const [, id, action] = catalog;
     if (!id && req.method === "GET") return send(res, 200, PRODUCTS);
@@ -339,7 +421,41 @@ const server = createServer(async (req, res) => {
       return fail(res, 422, "VALIDATION_FAILED", "Invalid quotation request.");
     const result = validateConfig(PARAMETERS[found.id], body.configuration || {});
     if (!result.valid) return fail(res, 422, "VALIDATION_FAILED", "Invalid configuration.");
-    return send(res, 202, { id: randomUUID(), status: "PENDING" });
+    const quotation = {
+      id: randomUUID(),
+      owner,
+      product: found,
+      configuration: result.normalized_configuration,
+      country: body.destination.country_code,
+      polls: 0,
+      createdAt: new Date(),
+    };
+    quotations.push(quotation);
+    return send(res, 202, statusBody(quotation));
+  }
+  if (quotationRoute && req.method === "GET") {
+    const [, id, action] = quotationRoute;
+    if (!id) {
+      // Newest first, paginated like the real API.
+      const url = new URL(req.url, "http://mock");
+      const page = Math.max(1, Number(url.searchParams.get("page") || 1));
+      const size = Math.min(100, Math.max(1, Number(url.searchParams.get("page_size") || 20)));
+      const mine = quotations.filter((q) => q.owner === owner).reverse();
+      return send(res, 200, {
+        items: mine.slice((page - 1) * size, page * size).map(detailBody),
+        page,
+        page_size: size,
+        total: mine.length,
+      });
+    }
+    const quotation = quotations.find((q) => q.id === id && q.owner === owner);
+    if (!quotation) return fail(res, 404, "NOT_FOUND", "Resource not found.");
+    if (action === "status") {
+      // Each status request moves the scripted pipeline one step forward.
+      quotation.polls += 1;
+      return send(res, 200, statusBody(quotation));
+    }
+    return send(res, 200, detailBody(quotation));
   }
   return fail(res, 404, "NOT_FOUND", "Not found.");
 });
