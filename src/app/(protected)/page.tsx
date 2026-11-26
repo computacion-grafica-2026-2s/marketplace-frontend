@@ -1,16 +1,15 @@
 "use client";
-
-import { Card } from "@/components/ui/Card";
+import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { useAuth } from "@/lib/auth/AuthProvider";
-
 export default function HomePage() {
   const { user } = useAuth();
   return (
     <div className="stack">
-      <h1>Welcome, {user?.name}</h1>
-      <Card title="Your products">
-        <p className="muted">The product catalog will appear here.</p>
-      </Card>
+      <div className="stack-sm">
+        <h1>Welcome, {user?.name}</h1>
+        <p className="muted">Choose a product to configure and request a quotation.</p>
+      </div>
+      <ProductGrid />
     </div>
   );
 }
