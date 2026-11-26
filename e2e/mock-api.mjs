@@ -342,9 +342,35 @@ function detailBody(q) {
       "Planning estimate in working days, not a carrier commitment. Transportation time is counted in working days as an approximation.",
     created_at: q.createdAt.toISOString(),
     expires_at: expiresAt(q),
-    order_id: null,
+    order_id: orders.find((o) => o.quotationId === q.id)?.id ?? null,
   };
 }
+// Confirmation and orders (F4). Tokens are created by the test through GET /api/v1/__mock/token
+// (mock only, the real backend creates them in the email job). Scenarios:
+//   success   preview and confirm work
+//   expired   preview and confirm answer 410 QUOTATION_EXPIRED
+//   revoked   preview and confirm answer 410 TOKEN_REVOKED
+//   stock     preview works, confirm answers 409 INSUFFICIENT_STOCK (nothing reserved)
+//   confirmed an order already exists (preview says ALREADY_CONFIRMED)
+// "email" is the owner of the quotation. Another user confirming gets the generic 404.
+const tokens = new Map(); // token -> { quotation, scenario }
+const orders = []; // { id, quotationId, owner, confirmedAt }
+const PRIVATE = { "Referrer-Policy": "no-referrer", "Cache-Control": "no-store" };
+const orderBody = (o) => {
+  const q = quotations.find((x) => x.id === o.quotationId);
+  return {
+    id: o.id,
+    quotation_id: o.quotationId,
+    status: "CONFIRMED",
+    confirmed_at: o.confirmedAt,
+    product_name: q.product.name,
+    total_price: { amount: "248.60", currency: "USD" },
+    estimated_delivery_date: "2026-12-09",
+  };
+};
+const errorEnvelope = (code, message, details = []) => ({
+  error: { code, message, correlation_id: randomUUID(), details },
+});
 const publicUser = ({ id, name, email, role }) => ({ id, name, email, role });
 
 const server = createServer(async (req, res) => {
@@ -392,6 +418,102 @@ const server = createServer(async (req, res) => {
     const email = accessTokens.get(token);
     if (!email) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
     return send(res, 200, publicUser(users.get(email)));
+  }
+  if (req.method === "GET" && path === `${BASE}/__mock/token`) {
+    const url = new URL(req.url, "http://mock");
+    const quotation = {
+      id: randomUUID(),
+      owner: url.searchParams.get("email"),
+      product: PRODUCTS[2],
+      configuration: { table_width: "1200", wood_finish: "oak", has_drawer: false },
+      country: "CO",
+      polls: 99,
+      createdAt: new Date(),
+    };
+    quotations.push(quotation);
+    const token = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "").slice(0, 11);
+    const scenario = url.searchParams.get("scenario") || "success";
+    tokens.set(token, { quotation, scenario });
+    if (scenario === "confirmed") {
+      orders.push({
+        id: randomUUID(),
+        quotationId: quotation.id,
+        owner: quotation.owner,
+        confirmedAt: new Date().toISOString(),
+      });
+    }
+    return send(res, 200, { token, quotation_id: quotation.id });
+  }
+  const confirmation = /^\/api\/v1\/confirmations\/([^/]+)$/.exec(path);
+  if (confirmation) {
+    const entry = tokens.get(decodeURIComponent(confirmation[1]));
+    const authedUser = accessTokens.get((req.headers.authorization || "").replace("Bearer ", ""));
+    const reply = (status, body) => send(res, status, body, PRIVATE);
+    const notFound = () => reply(404, errorEnvelope("NOT_FOUND", "Resource not found."));
+    const gone = (code) => reply(410, errorEnvelope(code, "Gone."));
+    if (req.method === "GET") {
+      if (!entry) return notFound();
+      if (entry.scenario === "expired") return gone("QUOTATION_EXPIRED");
+      if (entry.scenario === "revoked") return gone("TOKEN_REVOKED");
+      const order = orders.find((o) => o.quotationId === entry.quotation.id);
+      const quotation = detailBody(entry.quotation);
+      return reply(
+        200,
+        order
+          ? {
+              quotation: { ...quotation, status: "ACCEPTED" },
+              can_confirm: false,
+              reason: "ALREADY_CONFIRMED",
+            }
+          : { quotation, can_confirm: true, reason: null },
+      );
+    }
+    if (req.method === "POST") {
+      if (!authedUser) {
+        return reply(401, errorEnvelope("UNAUTHENTICATED", "Authentication required."));
+      }
+      if (!entry || entry.quotation.owner !== authedUser) return notFound();
+      let order = orders.find((o) => o.quotationId === entry.quotation.id);
+      if (order) return reply(200, orderBody(order));
+      if (entry.scenario === "expired") return gone("QUOTATION_EXPIRED");
+      if (entry.scenario === "revoked") return gone("TOKEN_REVOKED");
+      if (entry.scenario === "stock") {
+        return reply(
+          409,
+          errorEnvelope("INSUFFICIENT_STOCK", "Not enough stock.", [
+            { field: "WOOD_CHAIR", issue: "short by 1" },
+          ]),
+        );
+      }
+      order = {
+        id: randomUUID(),
+        quotationId: entry.quotation.id,
+        owner: authedUser,
+        confirmedAt: new Date().toISOString(),
+      };
+      orders.push(order);
+      return reply(200, orderBody(order));
+    }
+  }
+  const orderRoute = /^\/api\/v1\/orders(?:\/([^/]+))?$/.exec(path);
+  if (orderRoute && req.method === "GET") {
+    const who = accessTokens.get((req.headers.authorization || "").replace("Bearer ", ""));
+    if (!who) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
+    const mine = orders.filter((o) => o.owner === who).reverse();
+    if (!orderRoute[1]) {
+      const url = new URL(req.url, "http://mock");
+      const page = Math.max(1, Number(url.searchParams.get("page") || 1));
+      const size = Math.min(100, Math.max(1, Number(url.searchParams.get("page_size") || 20)));
+      return send(res, 200, {
+        items: mine.slice((page - 1) * size, page * size).map(orderBody),
+        page,
+        page_size: size,
+        total: mine.length,
+      });
+    }
+    const found = mine.find((o) => o.id === orderRoute[1]);
+    if (!found) return fail(res, 404, "NOT_FOUND", "Resource not found.");
+    return send(res, 200, orderBody(found));
   }
   // Catalog and quotations require a valid access token, like the real backend.
   const authed = accessTokens.has((req.headers.authorization || "").replace("Bearer ", ""));

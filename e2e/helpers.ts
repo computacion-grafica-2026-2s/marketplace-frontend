@@ -1,0 +1,55 @@
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+export const realBackend = !!process.env.E2E_BASE_URL;
+export const mockApi = `http://localhost:${process.env.MOCK_API_PORT ?? "4010"}`;
+
+export interface TestUser {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export function newUser(prefix: string, name = "Order Tester"): TestUser {
+  return {
+    name,
+    email: `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`,
+    password: "confirmation-test-1",
+  };
+}
+
+/** Registers through the UI and logs in. */
+export async function registerAndLogin(page: Page, user: TestUser) {
+  await page.goto("/register");
+  await page.getByLabel("Name").fill(user.name);
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(user.password);
+  await page.getByRole("button", { name: "Register" }).click();
+  await expect(page).toHaveURL(/\/login\?registered=1/);
+  await login(page, user);
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`Welcome, ${user.name}`) }),
+  ).toBeVisible();
+}
+
+export async function login(page: Page, user: TestUser) {
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill(user.password);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
+
+/** Configures INTERIOR_STUDY with table_width 1200 and requests a quotation for `country`. */
+export async function requestQuotation(page: Page, country: string) {
+  await page.getByRole("link", { name: "Interior study" }).click();
+  await page
+    .getByLabel(/Table width/)
+    .first()
+    .fill("1200");
+  await expect(page.getByText("The configuration is valid.")).toBeVisible();
+  await page.getByLabel("Country code").fill(country);
+  await page.getByLabel("City").fill("Bogota");
+  await page.getByLabel("Postal code").fill("110111");
+  await page.getByLabel("Address line").fill("1 Main St");
+  await page.getByRole("button", { name: "Request quotation" }).click();
+  await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
+}
