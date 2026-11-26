@@ -566,10 +566,17 @@ export interface components {
             display_name: string;
             /** @enum {string} */
             data_type: "NUMBER" | "INTEGER" | "ENUM" | "BOOLEAN";
+            /**
+             * @description NUMBER and INTEGER defaults are canonical decimal strings (for example "1200").
+             *     ENUM defaults are strings and BOOLEAN defaults are booleans.
+             */
             default_value?: unknown;
-            min_value?: number;
-            max_value?: number;
-            step_value?: number;
+            /** @description Canonical decimal string */
+            min_value?: string | null;
+            /** @description Canonical decimal string */
+            max_value?: string | null;
+            /** @description Canonical decimal string */
+            step_value?: string | null;
             unit?: string;
             options?: {
                 value?: string;
@@ -586,9 +593,13 @@ export interface components {
         };
         ConfigurationValidation: {
             valid: boolean;
+            /**
+             * @description Null when invalid. Numeric values are canonical decimal strings (no exponent, no
+             *     trailing zeros), ENUM values are strings and BOOLEAN values are booleans.
+             */
             normalized_configuration?: {
                 [key: string]: unknown;
-            };
+            } | null;
             errors?: {
                 parameter?: string;
                 /** @example OUT_OF_RANGE */
