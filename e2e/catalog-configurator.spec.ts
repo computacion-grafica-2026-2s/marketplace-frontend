@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 // (default 1200), wood_finish (default oak), has_drawer.
 // It is a single test with steps because the real backend allows only a few registrations per
 // hour and per IP, so the whole flow shares one registered user.
-const realBackend = !!process.env.E2E_BASE_URL;
+
 async function registerAndLogin(page: Page) {
   const email = `cfg-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const password = "configurator-test-1";
@@ -58,21 +58,18 @@ test("catalog and configurator: dashboard to a valid configuration", async ({ pa
     await expect(width).not.toHaveAttribute("aria-invalid", "true");
     await expect(submit).toBeEnabled();
   });
-  // POST /quotations is not implemented in the backend yet, so this step runs in mock mode only.
-  if (!realBackend) {
-    await test.step("request a quotation and land on the progress placeholder", async () => {
-      // The destination is validated before anything is sent.
-      await submit.click();
-      await expect(page.getByText("City is required.")).toBeVisible();
-      await expect(page).toHaveURL(/\/products\//);
-      await page.getByLabel("Country code").fill("us");
-      await page.getByLabel("City").fill("Austin");
-      await page.getByLabel("Postal code").fill("73301");
-      await page.getByLabel("Address line").fill("1 Main St");
-      await submit.click();
-      // The first visit compiles the route in the dev server, so allow more time than the default.
-      await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
-      await expect(page.getByRole("heading", { name: "Quotation received" })).toBeVisible();
-    });
-  }
+  await test.step("request a quotation and land on the progress page", async () => {
+    // The destination is validated before anything is sent.
+    await submit.click();
+    await expect(page.getByText("City is required.")).toBeVisible();
+    await expect(page).toHaveURL(/\/products\//);
+    await page.getByLabel("Country code").fill("us");
+    await page.getByLabel("City").fill("Austin");
+    await page.getByLabel("Postal code").fill("73301");
+    await page.getByLabel("Address line").fill("1 Main St");
+    await submit.click();
+    // The first visit compiles the route in the dev server, so allow more time than the default.
+    await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Your quotation" })).toBeVisible();
+  });
 });
