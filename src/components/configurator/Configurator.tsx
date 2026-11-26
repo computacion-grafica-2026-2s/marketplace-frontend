@@ -1,0 +1,209 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useId, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { createQuotation } from "@/lib/api/quotations";
+import type { ProductParameter } from "@/lib/api/types";
+import {
+  DESTINATION_FIELD_ORDER,
+  EMPTY_DESTINATION,
+  toDestination,
+  validateDestination,
+} from "@/lib/configurator/destination";
+import type { DestinationField, DestinationValues } from "@/lib/configurator/destination";
+import {
+  buildConfiguration,
+  messageForCode,
+  reconcileValues,
+  sortParameters,
+  validateAll,
+} from "@/lib/configurator/model";
+import type { Configuration, FieldError, FormValue, FormValues } from "@/lib/configurator/model";
+import {
+  DEFAULT_VALIDATION_DELAY_MS,
+  useServerValidation,
+} from "@/lib/configurator/useServerValidation";
+import { DestinationForm } from "./DestinationForm";
+import { ParameterField } from "./ParameterField";
+export interface ConfiguratorProps {
+  productId: string;
+  parameters: readonly ProductParameter[];
+  /** Debounce before the server validation request. Tests pass a small value. */
+  validationDelayMs?: number;
+}
+function onlyScalars(value: Record<string, unknown> | null | undefined): Configuration | null {
+  if (!value) return null;
+  const out: Configuration = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string" || typeof item === "boolean") out[key] = item;
+  }
+  return out;
+}
+export function Configurator({
+  productId,
+  parameters,
+  validationDelayMs = DEFAULT_VALIDATION_DELAY_MS,
+}: ConfiguratorProps) {
+  const router = useRouter();
+  const idPrefix = useId();
+  const definitions = useMemo(() => sortParameters(parameters), [parameters]);
+  const [entered, setEntered] = useState<FormValues>({});
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [destination, setDestination] = useState<DestinationValues>(EMPTY_DESTINATION);
+  const [destinationTouched, setDestinationTouched] = useState<ReadonlySet<DestinationField>>(
+    new Set(),
+  );
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<unknown>(null);
+  // Defaults for parameters the user has not touched, so parameters added later appear.
+  const values = useMemo(() => reconcileValues(definitions, entered), [definitions, entered]);
+  const configuration = useMemo(
+    () => buildConfiguration(definitions, values),
+    [definitions, values],
+  );
+  const validation = useServerValidation(productId, configuration, validationDelayMs);
+  const clientErrors = useMemo(() => validateAll(definitions, values), [definitions, values]);
+  // The server result is authoritative once it exists for the current values.
+  const serverErrors: FieldError[] | null =
+    validation.status === "done"
+      ? (validation.result.errors ?? []).map((error) => ({
+          parameter: error.parameter ?? "",
+          code: error.code ?? "",
+          message: error.message || messageForCode(error.code ?? ""),
+        }))
+      : null;
+  const errorFor = new Map<string, string>();
+  const names = new Set(definitions.map((def) => def.name));
+  const general: FieldError[] = [];
+  if (serverErrors) {
+    for (const error of serverErrors) {
+      if (names.has(error.parameter)) {
+        if (!errorFor.has(error.parameter)) errorFor.set(error.parameter, error.message);
+      } else general.push(error);
+    }
+  } else {
+    for (const error of clientErrors) {
+      if (touched.has(error.parameter)) errorFor.set(error.parameter, error.message);
+    }
+  }
+  const serverValid = validation.status === "done" && validation.result.valid === true;
+  const destinationErrors = validateDestination(destination);
+  function setValue(name: string, value: FormValue) {
+    setEntered((current) => ({ ...current, [name]: value }));
+    setTouched((current) => new Set(current).add(name));
+  }
+  function setDestinationValue(field: DestinationField, value: string) {
+    setDestination((current) => ({ ...current, [field]: value }));
+  }
+  function touchDestination(field: DestinationField) {
+    setDestinationTouched((current) => new Set(current).add(field));
+  }
+  const visibleDestinationErrors = Object.fromEntries(
+    Object.entries(destinationErrors).filter(([field]) =>
+      submitted ? true : destinationTouched.has(field as DestinationField),
+    ),
+  );
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!serverValid || submitting || validation.status !== "done") return;
+    setSubmitted(true);
+    const firstInvalid = DESTINATION_FIELD_ORDER.find((field) => destinationErrors[field]);
+    if (firstInvalid) {
+      document.getElementById(`${idPrefix}-dest-${firstInvalid}`)?.focus();
+      return;
+    }
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      // The server's normalized configuration (canonical decimal strings) is what gets sent.
+      const normalized = onlyScalars(validation.result.normalized_configuration) ?? configuration;
+      const created = await createQuotation({
+        product_id: productId,
+        configuration: normalized,
+        destination: toDestination(destination),
+      });
+      router.push(`/quotations/${encodeURIComponent(created.id)}/progress`);
+    } catch (error) {
+      setSubmitError(error);
+      setSubmitting(false);
+    }
+  }
+  let status: React.ReactNode;
+  if (validation.status === "checking") {
+    status = <p className="status-line">Checking the configuration…</p>;
+  } else if (validation.status === "error") {
+    status = (
+      <Alert variant="error">
+        <p>The configuration could not be checked.</p>
+        <Button variant="secondary" onClick={validation.retry}>
+          Try again
+        </Button>
+      </Alert>
+    );
+  } else if (validation.result.valid) {
+    status = <p className="status-line status-valid">The configuration is valid.</p>;
+  } else {
+    status = <p className="status-line">Fix the highlighted values to continue.</p>;
+  }
+  return (
+    <form className="stack" noValidate onSubmit={handleSubmit} aria-label="Product configuration">
+      <Card title="Configuration">
+        {definitions.length === 0 ? (
+          <p className="muted">This product has no parameters to configure.</p>
+        ) : (
+          <div className="form-grid">
+            {definitions.map((def) => (
+              <ParameterField
+                key={def.name}
+                definition={def}
+                value={values[def.name]}
+                error={errorFor.get(def.name)}
+                idPrefix={`${idPrefix}-param`}
+                onChange={(value) => setValue(def.name, value)}
+                onBlur={() => setTouched((current) => new Set(current).add(def.name))}
+              />
+            ))}
+          </div>
+        )}
+        {general.length > 0 ? (
+          <Alert variant="error">
+            <ul className="alert-list">
+              {general.map((error, index) => (
+                <li key={`${error.parameter}-${index}`}>
+                  {error.parameter ? <strong>{error.parameter}: </strong> : null}
+                  {error.message}
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        ) : null}
+        <div role="status" aria-live="polite">
+          {status}
+        </div>
+      </Card>
+      <Card>
+        <DestinationForm
+          values={destination}
+          errors={visibleDestinationErrors}
+          idPrefix={`${idPrefix}-dest`}
+          onChange={setDestinationValue}
+          onBlur={touchDestination}
+        />
+      </Card>
+      {submitError ? <ErrorAlert error={submitError} /> : null}
+      <div className="actions">
+        <Button type="submit" disabled={!serverValid} loading={submitting}>
+          Request quotation
+        </Button>
+        {!serverValid ? (
+          <p className="field-hint">Available when the configuration is valid.</p>
+        ) : null}
+      </div>
+    </form>
+  );
+}

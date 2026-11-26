@@ -1,5 +1,6 @@
-// Minimal stand-in for the backend auth contract (openapi-draft.yaml), used by the Playwright
-// smoke test when no real backend is configured. Run: node e2e/mock-api.mjs
+// Minimal stand-in for the backend auth and catalog contract (openapi-draft.yaml), used by the
+// Playwright tests when no real backend is configured. The catalog mirrors the seeded
+// placeholder products of marketplace-backend (decimal strings for numbers). Run: node e2e/mock-api.mjs
 // Env: MOCK_API_PORT (default 4010), MOCK_ALLOWED_ORIGIN (default http://localhost:3000).
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -58,6 +59,212 @@ function issue(res, email) {
   );
 }
 
+const num = (name, display, def, min, max, step, unit, order, required = true) => ({
+  name,
+  display_name: display,
+  data_type: "NUMBER",
+  default_value: def,
+  min_value: min,
+  max_value: max,
+  step_value: step,
+  unit,
+  options: null,
+  is_required: required,
+  display_order: order,
+});
+const enumParam = (name, display, def, options, order) => ({
+  name,
+  display_name: display,
+  data_type: "ENUM",
+  default_value: def,
+  min_value: null,
+  max_value: null,
+  step_value: null,
+  unit: null,
+  options: options.map(([value, label]) => ({ value, label })),
+  is_required: true,
+  display_order: order,
+});
+const bool = (name, display, order) => ({
+  name,
+  display_name: display,
+  data_type: "BOOLEAN",
+  default_value: false,
+  min_value: null,
+  max_value: null,
+  step_value: null,
+  unit: null,
+  options: null,
+  is_required: false,
+  display_order: order,
+});
+const product = (id, code, name, description) => ({
+  id,
+  code,
+  name,
+  description,
+  category: "PLACEHOLDER",
+  image_reference: null,
+});
+const PRODUCTS = [
+  product(
+    "25bf9209-aebf-4536-8757-9dd44f3259c0",
+    "DRONE_CHASSIS",
+    "Drone chassis",
+    "PLACEHOLDER quadcopter frame.",
+  ),
+  product(
+    "21af2718-1779-4290-b730-a7e72f3dea49",
+    "EXTERIOR_STUDY",
+    "Exterior study",
+    "PLACEHOLDER garden studio.",
+  ),
+  product(
+    "49646096-de4f-4813-9975-ebf75121cfd0",
+    "INTERIOR_STUDY",
+    "Interior study",
+    "PLACEHOLDER study table with a chair.",
+  ),
+  product(
+    "d3b497d5-832b-46d2-a6bf-766da1b3ad17",
+    "MUSIC_BOX",
+    "Music box",
+    "PLACEHOLDER wooden music box.",
+  ),
+];
+const PARAMETERS = {
+  "25bf9209-aebf-4536-8757-9dd44f3259c0": [
+    num("arm_length", "Arm length (PLACEHOLDER)", "250", "100", "400", "10", "mm", 10),
+    {
+      ...num("arm_count", "Number of arms (PLACEHOLDER)", "4", "4", "8", "2", null, 20, false),
+      data_type: "INTEGER",
+    },
+    enumParam(
+      "frame_material",
+      "Frame material (PLACEHOLDER)",
+      "carbon_fiber",
+      [
+        ["carbon_fiber", "Carbon fiber"],
+        ["aluminium", "Aluminium"],
+      ],
+      30,
+    ),
+  ],
+  "21af2718-1779-4290-b730-a7e72f3dea49": [
+    num("wall_length", "Wall length (PLACEHOLDER)", "3000", "2000", "6000", "50", "mm", 10),
+    enumParam(
+      "roof_style",
+      "Roof style (PLACEHOLDER)",
+      "flat",
+      [
+        ["flat", "Flat"],
+        ["pitched", "Pitched"],
+      ],
+      20,
+    ),
+  ],
+  "49646096-de4f-4813-9975-ebf75121cfd0": [
+    num("table_width", "Table width (PLACEHOLDER)", "1200", "800", "2000", "10", "mm", 10),
+    enumParam(
+      "wood_finish",
+      "Wood finish (PLACEHOLDER)",
+      "oak",
+      [
+        ["oak", "Oak"],
+        ["walnut", "Walnut"],
+      ],
+      20,
+    ),
+    bool("has_drawer", "Drawer (PLACEHOLDER)", 30),
+  ],
+  "d3b497d5-832b-46d2-a6bf-766da1b3ad17": [
+    num("box_width", "Box width (PLACEHOLDER)", "120", "80", "200", "5", "mm", 10),
+    enumParam(
+      "tune",
+      "Tune (PLACEHOLDER)",
+      "waltz",
+      [
+        ["waltz", "Waltz"],
+        ["lullaby", "Lullaby"],
+        ["march", "March"],
+      ],
+      20,
+    ),
+    bool("engraving", "Engraving (PLACEHOLDER)", 30),
+  ],
+};
+// Exact decimal arithmetic on strings (BigInt), like the real validator.
+function parseDec(text) {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!m) return null;
+  const frac = m[3] || "";
+  const units = BigInt(m[2] + frac);
+  return { units: m[1] ? -units : units, scale: frac.length };
+}
+function scaled(d, scale) {
+  return d.units * 10n ** BigInt(scale - d.scale);
+}
+function canonical(text) {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+  const integer = m[2].replace(/^0+(?=\d)/, "");
+  const frac = (m[3] || "").replace(/0+$/, "");
+  return `${integer === "0" && !frac ? "" : m[1]}${integer}${frac ? `.${frac}` : ""}`;
+}
+function validateConfig(defs, config) {
+  const errors = [];
+  const names = new Set(defs.map((d) => d.name));
+  for (const key of Object.keys(config)) {
+    if (!names.has(key))
+      errors.push({
+        parameter: key,
+        code: "UNKNOWN_PARAMETER",
+        message: "This parameter does not exist.",
+      });
+  }
+  const normalized = {};
+  for (const def of defs) {
+    const value = config[def.name];
+    const err = (code, message) => errors.push({ parameter: def.name, code, message });
+    if (value === undefined || value === null) {
+      if (def.is_required) err("REQUIRED", "This parameter is required.");
+      else if (def.default_value !== null) normalized[def.name] = def.default_value;
+      continue;
+    }
+    if (def.data_type === "BOOLEAN") {
+      if (typeof value !== "boolean") err("WRONG_TYPE", "A boolean is required.");
+      else normalized[def.name] = value;
+    } else if (def.data_type === "ENUM") {
+      if (typeof value !== "string") err("WRONG_TYPE", "A string is required.");
+      else if (!def.options.some((o) => o.value === value))
+        err("INVALID_OPTION", "Choose one of the listed options.");
+      else normalized[def.name] = value;
+    } else {
+      const v = typeof value === "string" ? parseDec(value) : null;
+      if (!v) {
+        err("WRONG_TYPE", "A number is required.");
+        continue;
+      }
+      const min = parseDec(def.min_value);
+      const max = parseDec(def.max_value);
+      const step = parseDec(def.step_value);
+      const scale = Math.max(v.scale, min.scale, max.scale, step.scale);
+      const x = scaled(v, scale);
+      if (def.data_type === "INTEGER" && x % 10n ** BigInt(scale) !== 0n)
+        err("NOT_INTEGER", "A whole number is required.");
+      else if (x < scaled(min, scale) || x > scaled(max, scale))
+        err("OUT_OF_RANGE", `The value must be between ${def.min_value} and ${def.max_value}.`);
+      else if ((x - scaled(min, scale)) % scaled(step, scale) !== 0n)
+        err(
+          "NOT_IN_STEP",
+          `The value must be ${def.min_value} plus a multiple of ${def.step_value}.`,
+        );
+      else normalized[def.name] = canonical(value);
+    }
+  }
+  return errors.length
+    ? { valid: false, normalized_configuration: null, errors }
+    : { valid: true, normalized_configuration: normalized, errors: [] };
+}
 const publicUser = ({ id, name, email, role }) => ({ id, name, email, role });
 
 const server = createServer(async (req, res) => {
@@ -105,6 +312,34 @@ const server = createServer(async (req, res) => {
     const email = accessTokens.get(token);
     if (!email) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
     return send(res, 200, publicUser(users.get(email)));
+  }
+  // Catalog and quotations require a valid access token, like the real backend.
+  const authed = accessTokens.has((req.headers.authorization || "").replace("Bearer ", ""));
+  const catalog =
+    /^\/api\/v1\/products(?:\/([^/]+))?(?:\/(parameters|validate-configuration))?$/.exec(path);
+  if (catalog || path === `${BASE}/quotations`) {
+    if (!authed) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
+  }
+  if (catalog) {
+    const [, id, action] = catalog;
+    if (!id && req.method === "GET") return send(res, 200, PRODUCTS);
+    const found = PRODUCTS.find((p) => p.id === id);
+    if (!found) return fail(res, 404, "NOT_FOUND", "Product not found.");
+    if (!action && req.method === "GET") return send(res, 200, found);
+    if (action === "parameters" && req.method === "GET") return send(res, 200, PARAMETERS[id]);
+    if (action === "validate-configuration" && req.method === "POST") {
+      const { configuration } = await readBody(req);
+      return send(res, 200, validateConfig(PARAMETERS[id], configuration || {}));
+    }
+  }
+  if (req.method === "POST" && path === `${BASE}/quotations`) {
+    const body = await readBody(req);
+    const found = PRODUCTS.find((p) => p.id === body.product_id);
+    if (!found || !body.destination)
+      return fail(res, 422, "VALIDATION_FAILED", "Invalid quotation request.");
+    const result = validateConfig(PARAMETERS[found.id], body.configuration || {});
+    if (!result.valid) return fail(res, 422, "VALIDATION_FAILED", "Invalid configuration.");
+    return send(res, 202, { id: randomUUID(), status: "PENDING" });
   }
   return fail(res, 404, "NOT_FOUND", "Not found.");
 });

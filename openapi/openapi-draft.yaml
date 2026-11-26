@@ -1,4 +1,4 @@
-# Copy of docs/phase3/openapi-draft.yaml from marketplace-platform (marketplace_proj) at commit 162443b.
+# Copy of docs/phase3/openapi-draft.yaml from marketplace-platform (marketplace_proj) at commit e0b381d.
 # Do not edit by hand. Replace it with the backend /openapi.json once the backend publishes the final contract (see README, "API types").
 openapi: 3.0.3
 info:
@@ -621,10 +621,13 @@ components:
         name: { type: string }
         display_name: { type: string }
         data_type: { type: string, enum: [NUMBER, INTEGER, ENUM, BOOLEAN] }
-        default_value: {}
-        min_value: { type: number }
-        max_value: { type: number }
-        step_value: { type: number }
+        default_value:
+          description: |
+            NUMBER and INTEGER defaults are canonical decimal strings (for example "1200").
+            ENUM defaults are strings and BOOLEAN defaults are booleans.
+        min_value: { type: string, nullable: true, description: Canonical decimal string }
+        max_value: { type: string, nullable: true, description: Canonical decimal string }
+        step_value: { type: string, nullable: true, description: Canonical decimal string }
         unit: { type: string }
         options:
           type: array
@@ -648,7 +651,13 @@ components:
       required: [valid]
       properties:
         valid: { type: boolean }
-        normalized_configuration: { type: object, additionalProperties: true }
+        normalized_configuration:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: |
+            Null when invalid. Numeric values are canonical decimal strings (no exponent, no
+            trailing zeros), ENUM values are strings and BOOLEAN values are booleans.
         errors:
           type: array
           items:

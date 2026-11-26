@@ -2,7 +2,7 @@
 
 Next.js (App Router) and TypeScript frontend of the parametric marketplace. The frontend renders what the API returns. It contains no business rules (price, schedule, stock). Design documents live in the platform repository (`marketplace-platform`, `docs/`). Repository rules for contributors and agents are in [`.kiro/steering/frontend.md`](.kiro/steering/frontend.md).
 
-Current scope (F1): foundation and authentication. Product pages, quotations and admin come in later tasks.
+Current scope (F1, F2): foundation and authentication, product catalog and the parameter-driven configurator. Quotation progress, history and admin come in later tasks.
 
 ## Requirements
 
@@ -51,7 +51,9 @@ When the backend is the source of truth, change the default in `scripts/api-gene
 - `client.ts`: the only fetch wrapper (`apiFetch`). It attaches the in-memory access token, refreshes it once on a 401 (concurrent requests share one refresh) and retries the request once, parses the error envelope `{"error": {"code", "message", "correlation_id", "details"}}` into `ApiError`, and never logs tokens or bodies. Requests that rely on the refresh cookie (login, refresh, logout) use `credentials: "include"`. If the refresh is rejected, the token is cleared and the session-expired handler fires.
 - `auth.ts`: register, login, logout, `getMe`, `restoreSession`.
 - `token-store.ts`: access token in a module variable. It is never written to localStorage, sessionStorage or cookies. The refresh token is an HttpOnly cookie set by the backend. After a page reload the session is restored by calling `POST /auth/refresh`.
+- `catalog.ts`: `listProducts`, `getProduct`, `listProductParameters`, `validateConfiguration`. `quotations.ts`: `createQuotation`.
 - `src/lib/money.ts`: the single formatter for decimal strings. It works on strings only, never converts to floating point, never rounds.
+- `src/lib/decimal.ts`: exact comparison and min, max and step checks on decimal strings (BigInt-scaled integers).
 
 The browser calls the API directly, so the backend must allow the frontend origin in CORS with credentials (`CORS_ALLOWED_ORIGINS`).
 
@@ -62,9 +64,18 @@ Pages under `src/app/(protected)/` are wrapped by `RequireAuth`. Without a sessi
 ## Tests
 
 - Unit and component tests (`npm test`) run the real fetch wrapper against MSW handlers that mirror the auth contract (`src/test/api-mock.ts`). They cover bearer attach, refresh once on 401, shared refresh, no retry loop, error envelope, route protection, login, register, logout, and that localStorage/sessionStorage/cookies are never used.
-- Playwright (`e2e/auth-smoke.spec.ts`): one smoke test covering redirect of anonymous users, register, login, reload restoring the session, and logout.
+- Playwright: `e2e/auth-smoke.spec.ts` (redirect of anonymous users, register, login, reload restoring the session, logout) and `e2e/catalog-configurator.spec.ts` (dashboard, product page, valid 1200 and server `NOT_IN_STEP` for 1205 on the seeded INTERIOR_STUDY product). The quotation request step of the second spec runs in mock mode only, because the backend does not implement `POST /quotations` yet. The real backend allows 5 registrations per hour per IP, so each spec registers one user.
   - Mock mode (default): `npx playwright install chromium` once, then `npm run test:e2e`. Playwright starts `e2e/mock-api.mjs` (port 4010) and `next dev` (port 3000) wired to it.
   - Real backend: start the stack (for example the platform Compose file, frontend on `http://localhost:3000`, built with the matching `NEXT_PUBLIC_API_BASE_URL`), then run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. No servers are started in this mode.
+
+## Catalog and configurator (F2)
+
+- Dashboard `/`: one card per product returned by `GET /products`, with loading, empty and error states. `image_reference` is rendered only when it is an absolute http(s) URL or an absolute path. A null value or an opaque key gives a neutral placeholder tile. No image URL is invented.
+- Product page `/products/[id]`: the configurator is generated from `GET /products/{id}/parameters`, sorted by `display_order`. NUMBER and INTEGER are number inputs (plus a slider when min, max and step exist), ENUM is a select, BOOLEAN is a switch. Defaults are prefilled. Nothing is product-specific in the code, and a new parameter in the API response renders without code changes (tested). The product endpoints answer 404 for unknown, inactive or COMPONENT products, which shows a "Product not found" state.
+- Validation has two layers. `src/lib/configurator/model.ts` mirrors the rules for fast feedback. The server (`POST /products/{id}/validate-configuration`, debounced 400 ms, older requests aborted) is authoritative. Its per-parameter errors (`REQUIRED`, `OUT_OF_RANGE`, `NOT_IN_STEP`, `NOT_INTEGER`, `INVALID_OPTION`, `WRONG_TYPE`, `UNKNOWN_PARAMETER`) appear under the matching input (`aria-invalid`, `aria-describedby`). Errors that belong to no rendered input are listed in the form.
+- Decimals: numeric values and limits are decimal strings. `src/lib/decimal.ts` checks them without `Number` or `parseFloat`. Values go to the API as strings ("1200", "12.5"), and the quotation request sends the server's normalized configuration.
+- "Request quotation" stays disabled until the server has said the current values are valid, and it is disabled again while a changed value is being checked. On click the destination (country code `^[A-Z]{2}$`, city 120, postal code 20, address line 200 characters) is validated, then `POST /quotations` is called and the user goes to `/quotations/{id}/progress`. That route is a placeholder ("Quotation received") until F3.
+- The Playwright mock server (`e2e/mock-api.mjs`) also serves the catalog (the seeded placeholder products) and `POST /quotations`.
 
 ## Docker
 
