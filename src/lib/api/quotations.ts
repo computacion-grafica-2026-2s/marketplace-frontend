@@ -1,9 +1,38 @@
 import { apiFetch } from "./client";
-import type { QuotationCreate, QuotationStatus } from "./types";
+import type {
+  Quotation,
+  QuotationCreate,
+  QuotationPage,
+  QuotationStatus,
+  QuotationStatusValue,
+} from "./types";
 /**
  * Requests a quotation (asynchronous, 202). The body has no price or quantity fields on purpose.
- * The progress of the returned quotation is shown by the quotation progress page (task F3).
+ * The progress of the returned quotation is shown by /quotations/{id}/progress.
  */
 export function createQuotation(request: QuotationCreate): Promise<QuotationStatus> {
   return apiFetch<QuotationStatus>("/quotations", { method: "POST", body: request });
+}
+/** Lightweight status for polling. 404 for unknown ids and for quotations of other users. */
+export function getQuotationStatus(id: string, signal?: AbortSignal): Promise<QuotationStatus> {
+  return apiFetch<QuotationStatus>(`/quotations/${encodeURIComponent(id)}/status`, { signal });
+}
+/** Full detail. Money, durations and dates are decimal strings and ISO dates, shown as returned. */
+export function getQuotation(id: string, signal?: AbortSignal): Promise<Quotation> {
+  return apiFetch<Quotation>(`/quotations/${encodeURIComponent(id)}`, { signal });
+}
+export interface ListQuotationsParams {
+  page?: number;
+  pageSize?: number;
+  status?: QuotationStatusValue;
+}
+/** The current user's quotations, newest first. */
+export function listQuotations(
+  params: ListQuotationsParams = {},
+  signal?: AbortSignal,
+): Promise<QuotationPage> {
+  return apiFetch<QuotationPage>("/quotations", {
+    query: { page: params.page, page_size: params.pageSize, status: params.status },
+    signal,
+  });
 }

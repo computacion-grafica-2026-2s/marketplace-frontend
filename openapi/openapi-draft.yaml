@@ -1,4 +1,4 @@
-# Copy of docs/phase3/openapi-draft.yaml from marketplace-platform (marketplace_proj) at commit e0b381d.
+# Copy of docs/phase3/openapi-draft.yaml from marketplace-platform (marketplace_proj) at commit eb31a42.
 # Do not edit by hand. Replace it with the backend /openapi.json once the backend publishes the final contract (see README, "API types").
 openapi: 3.0.3
 info:

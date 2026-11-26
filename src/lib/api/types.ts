@@ -22,4 +22,40 @@ export type ConfigurationRequest = components["schemas"]["ConfigurationRequest"]
 export type ConfigurationValidation = components["schemas"]["ConfigurationValidation"];
 export type Destination = components["schemas"]["Destination"];
 export type QuotationCreate = components["schemas"]["QuotationCreate"];
-export type QuotationStatus = components["schemas"]["QuotationStatus"];
+export type QuotationStatusValue = components["schemas"]["QuotationStatusValue"];
+/** Live backend: progress_step and failure_reason are always present, null when not set. */
+export type QuotationStatus = OrNull<
+  components["schemas"]["QuotationStatus"],
+  "progress_step" | "failure_reason"
+>;
+export type StageDurations = components["schemas"]["StageDurations"];
+/**
+ * The draft marks every quotation field optional. The live backend always sends them, with null
+ * for a price, durations or product that are not available yet (and [] for the breakdown).
+ * The code treats both the same way.
+ */
+export type Money = Required<components["schemas"]["Money"]>;
+export type PriceLine = Required<
+  NonNullable<components["schemas"]["Quotation"]["price_breakdown"]>[number]
+>;
+export type Quotation = Required<
+  Omit<
+    components["schemas"]["Quotation"],
+    | "product"
+    | "total_price"
+    | "stage_durations"
+    | "estimated_delivery_date"
+    | "order_id"
+    | "price_breakdown"
+  >
+> & {
+  product: Product | null;
+  total_price: Money | null;
+  price_breakdown: PriceLine[];
+  stage_durations: Required<StageDurations> | null;
+  estimated_delivery_date: string | null;
+  order_id: string | null;
+};
+export type QuotationPage = Required<Omit<components["schemas"]["QuotationPage"], "items">> & {
+  items: Quotation[];
+};
