@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const source = process.env.OPENAPI_SOURCE || "openapi/openapi-draft.yaml";
+const source = process.env.OPENAPI_SOURCE || "openapi/openapi.json";
 const input = /^https?:\/\//.test(source) ? source : resolve(root, source);
 const output = resolve(root, "src/lib/api/schema.d.ts");
 const bin = resolve(root, "node_modules/.bin/openapi-typescript");

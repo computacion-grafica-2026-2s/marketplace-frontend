@@ -43,6 +43,7 @@ export function Header() {
               <NavLink href="/">Home</NavLink>
               <NavLink href="/quotations">My quotations</NavLink>
               <NavLink href="/orders">My orders</NavLink>
+              {user?.role === "ADMIN" ? <NavLink href="/admin">Admin</NavLink> : null}
               <NavLink href="/account">Account</NavLink>
               <span className="nav-user" title={user?.email}>
                 {user?.name}
