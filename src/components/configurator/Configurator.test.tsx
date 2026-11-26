@@ -241,12 +241,20 @@ describe("client-side mirror gives immediate feedback", () => {
 });
 describe("submit gating", () => {
   it("is disabled until valid, disabled again while a changed value is being checked", async () => {
-    const { user } = setup();
+    setup();
     expect(submit()).toBeDisabled();
     await waitFor(() => expect(submit()).toBeEnabled());
     expect(screen.getByText("The configuration is valid.")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Width (mm)"), "0");
-    expect(submit()).toBeDisabled();
+    // The debounce timer is faked: the changed value stays "being checked" for as long as the test
+    // wants, so the assertion does not race against the real timer and the response.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.change(screen.getByLabelText("Width (mm)"), { target: { value: "12000" } });
+      expect(submit()).toBeDisabled();
+      vi.advanceTimersByTime(DELAY);
+    } finally {
+      vi.useRealTimers();
+    }
     await waitFor(() => expect(submit()).toBeEnabled());
   });
   it("stays disabled and offers a retry when the validation request fails", async () => {
