@@ -9,7 +9,49 @@ const PORT = Number(process.env.MOCK_API_PORT || 4010);
 const ORIGIN = process.env.MOCK_ALLOWED_ORIGIN || "http://localhost:3000";
 const BASE = "/api/v1";
 
-const users = new Map(); // email -> { id, name, email, role, password }
+const users = new Map([
+  [
+    "admin@example.com",
+    {
+      id: "00000000-0000-4000-8000-000000000001",
+      name: "Admin User",
+      email: "admin@example.com",
+      role: "ADMIN",
+      password: "admin-password-123",
+    },
+  ],
+]); // email -> { id, name, email, role, password }
+const adminMaterials = [
+  {
+    id: "11111111-1111-4111-8111-111111111101",
+    code: "WOOD_TABLE",
+    name: "Table wood",
+    unit: "kg",
+    on_hand_quantity: "100.0000",
+    reserved_quantity: "0.0000",
+    available_quantity: "100.0000",
+    procurement_lead_time_days: "3",
+    is_active: true,
+    current_price: { unit_price: "2.50", currency: "USD", effective_from: "2026-01-01T00:00:00Z" },
+  },
+];
+const adminPrices = new Map([
+  [
+    "11111111-1111-4111-8111-111111111101",
+    [
+      {
+        id: "22222222-2222-4222-8222-222222222201",
+        material_id: "11111111-1111-4111-8111-111111111101",
+        unit_price: "2.50",
+        currency: "USD",
+        effective_from: "2026-01-01T00:00:00Z",
+        created_at: "2026-01-01T00:00:00Z",
+        created_by: "00000000-0000-4000-8000-000000000001",
+        note: null,
+      },
+    ],
+  ],
+]);
 const accessTokens = new Map(); // token -> email
 const refreshTokens = new Map(); // refresh token -> email
 
@@ -524,6 +566,80 @@ const server = createServer(async (req, res) => {
     if (!authed) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
   }
   const owner = accessTokens.get((req.headers.authorization || "").replace("Bearer ", ""));
+  if (path.startsWith(`${BASE}/admin/`)) {
+    const actor = owner ? users.get(owner) : null;
+    if (!actor || actor.role !== "ADMIN") return fail(res, 403, "FORBIDDEN", "Admin only.");
+    if (req.method === "GET" && path === `${BASE}/admin/quotations`) {
+      return send(res, 200, { items: [], page: 1, page_size: 20, total: 0 });
+    }
+    if (req.method === "GET" && path === `${BASE}/admin/jobs`) {
+      return send(res, 200, { items: [], page: 1, page_size: 20, total: 0 });
+    }
+    if (req.method === "GET" && path === `${BASE}/admin/reports/stock-reconciliation`) {
+      return send(res, 200, {
+        checked_at: new Date().toISOString(),
+        ok: true,
+        discrepancies: [],
+      });
+    }
+    if (req.method === "GET" && path === `${BASE}/admin/materials`) {
+      return send(res, 200, {
+        items: adminMaterials,
+        page: 1,
+        page_size: 20,
+        total: adminMaterials.length,
+      });
+    }
+    if (req.method === "POST" && path === `${BASE}/admin/materials`) {
+      const body = await readBody(req);
+      const created = {
+        id: randomUUID(),
+        code: body.code,
+        name: body.name,
+        unit: body.unit,
+        on_hand_quantity: "0.0000",
+        reserved_quantity: "0.0000",
+        available_quantity: "0.0000",
+        procurement_lead_time_days: body.procurement_lead_time_days ?? null,
+        is_active: true,
+        current_price: null,
+      };
+      adminMaterials.push(created);
+      adminPrices.set(created.id, []);
+      return send(res, 201, created);
+    }
+    const priceListMatch = path.match(/^\/api\/v1\/admin\/materials\/([^/]+)\/prices$/);
+    if (req.method === "GET" && priceListMatch) {
+      const list = adminPrices.get(priceListMatch[1]) || [];
+      return send(res, 200, { items: list, page: 1, page_size: 10, total: list.length });
+    }
+    if (req.method === "POST" && path === `${BASE}/admin/prices`) {
+      const body = await readBody(req);
+      const created = {
+        id: randomUUID(),
+        material_id: body.material_id,
+        unit_price: String(body.unit_price ?? body.price),
+        currency: body.currency || "USD",
+        effective_from: body.effective_from || new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        created_by: actor.id,
+        note: null,
+      };
+      const list = adminPrices.get(body.material_id) || [];
+      list.unshift(created);
+      adminPrices.set(body.material_id, list);
+      const mat = adminMaterials.find((m) => m.id === body.material_id);
+      if (mat) {
+        mat.current_price = {
+          unit_price: created.unit_price,
+          currency: created.currency,
+          effective_from: created.effective_from,
+        };
+      }
+      return send(res, 201, created);
+    }
+    return fail(res, 404, "NOT_FOUND", "Admin mock endpoint not found.");
+  }
   if (catalog) {
     const [, id, action] = catalog;
     if (!id && req.method === "GET") return send(res, 200, PRODUCTS);
