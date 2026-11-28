@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { totalPrice } from "./helpers";
 // Quotation flow (F3). Two modes, like the other specs:
 // - Mock (default): e2e/mock-api.mjs scripts the pipeline. Every status request moves it one step
 //   (PENDING, CALCULATING, GENERATING_CAD, GENERATING_PDF, SENDING_EMAIL, SENT). Destination
@@ -66,7 +67,7 @@ test.describe("mock pipeline", () => {
       await page.getByRole("link", { name: "View quotation details" }).click();
       await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+$/);
       await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-      await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+      await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
       await expect(
         page.getByRole("table", { name: "Price breakdown" }).getByRole("row"),
       ).toHaveCount(9);
@@ -84,7 +85,7 @@ test.describe("mock pipeline", () => {
       await expect(list.getByRole("listitem")).toHaveCount(1);
       await expect(list.getByText("Sent")).toBeVisible();
       await list.getByRole("link", { name: "Interior study" }).click();
-      await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+      await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
     });
   });
   test("a failed quotation shows a friendly message, not the code", async ({ page }) => {
@@ -122,7 +123,7 @@ test.describe("real backend", () => {
     await test.step("the detail page shows the calculated quotation", async () => {
       await page.getByRole("link", { name: "View quotation details" }).click();
       await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-      await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+      await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
       await expect(page.getByText("10 working days").first()).toBeVisible();
       await expect(page.getByText("Estimated delivery:")).toContainText(/\d{4}/);
       await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
