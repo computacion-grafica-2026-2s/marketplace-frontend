@@ -42,6 +42,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
   const [pStep, setPStep] = useState("");
   const [pDefault, setPDefault] = useState("");
   const [pUnit, setPUnit] = useState("");
+  const [pOptions, setPOptions] = useState("");
   const [pBusy, setPBusy] = useState(false);
   const [pError, setPError] = useState<unknown>(null);
 
@@ -96,17 +97,26 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
     event.preventDefault();
     setPBusy(true);
     setPError(null);
+    const numeric = pType === "NUMBER" || pType === "INTEGER";
+    const defaultText = pDefault.trim();
     try {
       await createParameter(productId, {
         name: pName.trim(),
         display_name: pDisplay.trim(),
         inventor_parameter_name: pInventor.trim() || null,
         data_type: pType,
-        min_value: pMin.trim() || null,
-        max_value: pMax.trim() || null,
-        step_value: pStep.trim() || null,
-        default_value: pDefault.trim() || null,
-        unit: pUnit.trim() || null,
+        min_value: numeric ? pMin.trim() || null : null,
+        max_value: numeric ? pMax.trim() || null : null,
+        step_value: numeric ? pStep.trim() || null : null,
+        // The API expects a real boolean for BOOLEAN defaults, not the text "true".
+        default_value:
+          pType === "BOOLEAN"
+            ? defaultText === ""
+              ? null
+              : defaultText === "true"
+            : defaultText || null,
+        unit: numeric ? pUnit.trim() || null : null,
+        options: pType === "ENUM" ? parseEnumOptions(pOptions) : null,
         is_required: true,
         display_order: 0,
       });
@@ -118,6 +128,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
       setPStep("");
       setPDefault("");
       setPUnit("");
+      setPOptions("");
       setProdReloadKey((k) => k + 1);
     } catch (err) {
       setPError(err);
@@ -192,10 +203,16 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
     }
   }
 
-  if (product.status === "loading") return <Spinner label="Loading product" />;
   if (product.status === "error") return <ErrorAlert error={product.error} />;
-
-  const prod = product.data;
+  // After a change the product reloads. Keep the previous data on screen so the forms and the
+  // focused button are not replaced by a spinner.
+  const prod =
+    product.status === "ready"
+      ? product.data
+      : product.previous?.id === productId
+        ? product.previous
+        : undefined;
+  if (!prod) return <Spinner label="Loading product" />;
 
   return (
     <div className="stack">
@@ -284,9 +301,10 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                 id="new-param-type"
                 className="input"
                 value={pType}
-                onChange={(e) =>
-                  setPType(e.target.value as "NUMBER" | "INTEGER" | "ENUM" | "BOOLEAN")
-                }
+                onChange={(e) => {
+                  setPType(e.target.value as "NUMBER" | "INTEGER" | "ENUM" | "BOOLEAN");
+                  setPDefault("");
+                }}
               >
                 <option value="NUMBER">NUMBER</option>
                 <option value="INTEGER">INTEGER</option>
@@ -294,36 +312,77 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                 <option value="BOOLEAN">BOOLEAN</option>
               </select>
             </div>
-            <Input
-              label="Min"
-              value={pMin}
-              onChange={(e) => setPMin(e.target.value)}
-              error={pErrors.min_value}
-            />
-            <Input
-              label="Max"
-              value={pMax}
-              onChange={(e) => setPMax(e.target.value)}
-              error={pErrors.max_value}
-            />
-            <Input
-              label="Step"
-              value={pStep}
-              onChange={(e) => setPStep(e.target.value)}
-              error={pErrors.step_value}
-            />
-            <Input
-              label="Default"
-              value={pDefault}
-              onChange={(e) => setPDefault(e.target.value)}
-              error={pErrors.default_value}
-            />
-            <Input
-              label="Unit"
-              value={pUnit}
-              onChange={(e) => setPUnit(e.target.value)}
-              error={pErrors.unit}
-            />
+            {pType === "NUMBER" || pType === "INTEGER" ? (
+              <>
+                <Input
+                  label="Min"
+                  value={pMin}
+                  onChange={(e) => setPMin(e.target.value)}
+                  inputMode="decimal"
+                  error={pErrors.min_value}
+                />
+                <Input
+                  label="Max"
+                  value={pMax}
+                  onChange={(e) => setPMax(e.target.value)}
+                  inputMode="decimal"
+                  error={pErrors.max_value}
+                />
+                <Input
+                  label="Step"
+                  value={pStep}
+                  onChange={(e) => setPStep(e.target.value)}
+                  inputMode="decimal"
+                  error={pErrors.step_value}
+                />
+                <Input
+                  label="Unit"
+                  value={pUnit}
+                  onChange={(e) => setPUnit(e.target.value)}
+                  error={pErrors.unit}
+                />
+              </>
+            ) : null}
+            {pType === "ENUM" ? (
+              <Input
+                label="Options"
+                value={pOptions}
+                onChange={(e) => setPOptions(e.target.value)}
+                placeholder="oak=Oak, pine=Pine"
+                hint="Comma-separated value=Label pairs. The label defaults to the value."
+                required
+                error={pErrors.options}
+              />
+            ) : null}
+            {pType === "BOOLEAN" ? (
+              <div className="field">
+                <label className="field-label" htmlFor="new-param-default">
+                  Default
+                </label>
+                <select
+                  id="new-param-default"
+                  className="input"
+                  value={pDefault}
+                  onChange={(e) => setPDefault(e.target.value)}
+                  aria-invalid={pErrors.default_value ? true : undefined}
+                >
+                  <option value="">No default</option>
+                  <option value="true">true</option>
+                  <option value="false">false</option>
+                </select>
+                {pErrors.default_value ? (
+                  <p className="field-error">{pErrors.default_value}</p>
+                ) : null}
+              </div>
+            ) : (
+              <Input
+                label="Default"
+                value={pDefault}
+                onChange={(e) => setPDefault(e.target.value)}
+                hint={pType === "ENUM" ? "One of the option values." : undefined}
+                error={pErrors.default_value}
+              />
+            )}
             <Input
               label="Inventor parameter"
               value={pInventor}
@@ -549,4 +608,18 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
       />
     </div>
   );
+}
+
+/** Parses "oak=Oak, pine=Pine" into enum options. Empty entries are dropped. */
+export function parseEnumOptions(text: string): { value: string; label: string }[] {
+  return text
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const index = part.indexOf("=");
+      const value = (index === -1 ? part : part.slice(0, index)).trim();
+      const label = index === -1 ? "" : part.slice(index + 1).trim();
+      return { value, label: label || value };
+    });
 }

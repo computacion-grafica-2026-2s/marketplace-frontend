@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { StatusBadge } from "@/components/quotations/StatusBadge";
 import { Alert } from "@/components/ui/Alert";
@@ -31,12 +31,17 @@ export function QuotationsAdmin() {
       listAdminQuotations({ page, pageSize: 15, status: statusFilter || undefined }, signal),
   );
 
+  // Only the latest "Inspect" click may update the panel; a slower earlier response is ignored.
+  const latestDetailId = useRef<string | null>(null);
   async function openDetail(id: string) {
+    latestDetailId.current = id;
     setDetailError(null);
     try {
       const data = await getAdminQuotation(id);
-      setDetail(data);
+      if (latestDetailId.current === id) setDetail(data);
     } catch (err) {
+      if (latestDetailId.current !== id) return;
+      setDetail(null);
       setDetailError(err);
     }
   }
@@ -104,7 +109,14 @@ export function QuotationsAdmin() {
       ) : quotations.status === "error" ? (
         <ErrorAlert error={quotations.error} />
       ) : quotations.data.items.length === 0 ? (
-        <p className="muted">No quotations match this filter.</p>
+        <div className="row-actions">
+          <p className="muted">No quotations match this filter.</p>
+          {page > 1 ? (
+            <Button variant="secondary" onClick={() => setPage(1)}>
+              Back to first page
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <>
           <div className="table-wrap">

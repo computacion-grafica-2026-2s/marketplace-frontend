@@ -6,6 +6,8 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { Input } from "./Input";
 import { Spinner } from "./Spinner";
+import { StatusBadge } from "@/components/quotations/StatusBadge";
+import type { QuotationStatusValue } from "@/lib/api/types";
 
 describe("ui components", () => {
   it("Input ties label, hint and error to the control", () => {
@@ -50,5 +52,13 @@ describe("ui components", () => {
     );
     expect(screen.getByRole("heading", { name: "Title" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Working");
+  });
+});
+
+describe("StatusBadge", () => {
+  it("falls back to a neutral badge for a status this UI does not know", () => {
+    render(<StatusBadge status={"SOMETHING_NEW" as QuotationStatusValue} />);
+    const badge = screen.getByText(/Status unavailable/);
+    expect(badge).toHaveClass("badge-neutral");
   });
 });

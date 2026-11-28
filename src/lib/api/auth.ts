@@ -1,5 +1,5 @@
 import { apiFetch, refreshAccessToken } from "./client";
-import { clearAccessToken, setAccessToken } from "./token-store";
+import { clearAccessToken, getAccessToken, setAccessToken } from "./token-store";
 import type { LoginRequest, RegisterRequest, TokenResponse, User } from "./types";
 
 export function register(request: RegisterRequest): Promise<User> {
@@ -33,11 +33,13 @@ export async function logout(): Promise<void> {
 
 /** Restores a session from the refresh cookie. Returns null when there is no valid session. */
 export async function restoreSession(): Promise<User | null> {
+  let restored: string | null = null;
   try {
-    await refreshAccessToken();
+    restored = await refreshAccessToken();
     return await getMe();
   } catch {
-    clearAccessToken();
+    // Only clear the token this restore set. A login that finished in the meantime keeps its own.
+    if (getAccessToken() === restored) clearAccessToken();
     return null;
   }
 }

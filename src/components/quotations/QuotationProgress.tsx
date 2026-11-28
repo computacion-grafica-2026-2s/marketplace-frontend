@@ -4,7 +4,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Spinner } from "@/components/ui/Spinner";
 import type { QuotationStatus } from "@/lib/api/types";
 import { friendlyFailureMessage } from "@/lib/quotations/failure";
-import { PROGRESS_STEPS, progressStepIndex } from "@/lib/quotations/status";
+import { PROGRESS_STEPS, STATUS_LABEL, progressStepIndex } from "@/lib/quotations/status";
 import { useQuotationStatus } from "@/lib/quotations/useQuotationStatus";
 import { StepIndicator } from "./StepIndicator";
 function Outcome({ status, id }: { status: QuotationStatus; id: string }) {
@@ -66,7 +66,7 @@ export function QuotationProgress({ id }: { id: string }) {
   const announcement = status
     ? status.status === "SENT"
       ? "The quotation was emailed to you."
-      : `Quotation status: ${status.status.toLowerCase().replaceAll("_", " ")}`
+      : `Quotation status: ${STATUS_LABEL[status.status] ?? "updated"}`
     : "";
   if (notFound) {
     return (

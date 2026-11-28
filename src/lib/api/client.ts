@@ -14,6 +14,8 @@ export interface ApiRequestOptions {
   auth?: boolean;
   /** Use "include" only for requests that rely on the refresh cookie. */
   credentials?: RequestCredentials;
+  /** Extra request headers, for example Idempotency-Key. */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -37,7 +39,7 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
 }
 
 async function send(path: string, options: ApiRequestOptions, useToken: boolean) {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { ...options.headers, Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   const token = useToken ? getAccessToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;

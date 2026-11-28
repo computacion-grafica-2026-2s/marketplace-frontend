@@ -16,6 +16,8 @@ describe("route privacy configuration", () => {
     const referrer = (source: string) =>
       rules.find((r) => r.source === source)?.headers.find((h) => h.key === "Referrer-Policy");
     expect(referrer("/confirm/:path*")?.value).toBe("no-referrer");
+    // /login?next=/confirm/<token> carries the token too.
+    expect(referrer("/login")?.value).toBe("no-referrer");
     const general = rules.find((r) => r.source !== "/confirm/:path*");
     expect(general?.source).toContain("confirm");
     const sources = rules.map((r) => r.source);
@@ -27,6 +29,12 @@ describe("route privacy configuration", () => {
     expect(safeNextPath(next)).toBe(next);
     expect(safeNextPath("//evil.test/confirm/x")).toBe("/");
     expect(safeNextPath("https://evil.test/confirm/x")).toBe("/");
+    // URL parsing strips tabs and newlines, which would turn these into "//evil.test".
+    expect(safeNextPath("/\t/evil.test")).toBe("/");
+    expect(safeNextPath("/\n/evil.test")).toBe("/");
+    expect(safeNextPath("/\r/evil.test")).toBe("/");
+    expect(safeNextPath("/ /evil.test")).toBe("/");
+    expect(safeNextPath("/quotations?page=2")).toBe("/quotations?page=2");
   });
 });
 

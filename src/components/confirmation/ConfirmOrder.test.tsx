@@ -66,7 +66,7 @@ describe("preview", () => {
   it("shows the summary, price, delivery estimate with its disclaimer, expiry and the button", async () => {
     setup();
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Total price")).toHaveTextContent("248.60 USD");
+    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");
     expect(screen.getByText("December 9, 2026")).toBeInTheDocument();
     expect(screen.getByText(/not a carrier commitment/)).toBeInTheDocument();
     expect(screen.getByText("Expires on")).toBeInTheDocument();

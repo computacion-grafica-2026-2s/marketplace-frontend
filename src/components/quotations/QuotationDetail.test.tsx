@@ -38,7 +38,7 @@ describe("a calculated quotation", () => {
       .getAllByRole("term")
       .map((t) => t.textContent);
     expect(labels).toEqual(["Table width", "Wood finish", "Drawer"]);
-    expect(screen.getByLabelText("Total price")).toHaveTextContent("248.60 USD");
+    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");
     const rows = within(screen.getByRole("table", { name: "Price breakdown" })).getAllByRole("row");
     // Header plus the eight lines as returned, zero lines included.
     expect(rows).toHaveLength(9);
@@ -107,7 +107,7 @@ describe("numbers are displayed as returned and never recomputed", () => {
       },
       estimated_delivery_date: "2026-01-01",
     });
-    expect(screen.getByLabelText("Total price")).toHaveTextContent("0.30 USD");
+    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("0.30 USD");
     const table = screen.getByRole("table", { name: "Price breakdown" });
     expect(within(table).getByText("9,007,199,254,740,993.10 USD")).toBeInTheDocument();
     expect(within(table).getByText("1,234,567,890,123,456,789.12345 USD")).toBeInTheDocument();

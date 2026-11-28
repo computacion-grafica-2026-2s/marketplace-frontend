@@ -8,6 +8,7 @@ import {
   realBackend,
   registerAndLogin,
   requestQuotation,
+  totalPrice,
 } from "./helpers";
 import type { TestUser } from "./helpers";
 
@@ -64,7 +65,7 @@ test.describe("mock API", () => {
     await expect(page).toHaveTitle(/^Confirm your order/);
     expect(await page.title()).not.toContain(token);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
     await expect(page.getByText("Estimated delivery:")).toContainText("December 9, 2026");
     await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
     await expect(page.getByText(/Expires in \d+ days?/)).toBeVisible();
@@ -78,7 +79,7 @@ test.describe("mock API", () => {
     await page.getByRole("link", { name: "View your order" }).first().click();
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
 
     await page.getByRole("link", { name: "My orders" }).first().click();
     const list = page.getByRole("list", { name: "Orders" });
@@ -227,7 +228,7 @@ test.describe("real backend (workers and Mailpit)", () => {
     const posts = watchConfirmationPosts(page);
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
     await page.getByRole("button", { name: "Confirm order" }).click();
     await expect(page.getByText("We do not have enough materials right now")).toBeVisible();
     await expect(page.getByText(/nothing was reserved/)).toBeVisible();
@@ -248,7 +249,7 @@ test.describe("real backend (workers and Mailpit)", () => {
     expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
     await expect(page.getByRole("heading", { name: "Confirm your order" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
     await expect(page.getByText("10 working days").first()).toBeVisible();
     await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
     await expect(page.getByText(/Expires in \d+ days?/)).toBeVisible();
@@ -262,7 +263,7 @@ test.describe("real backend (workers and Mailpit)", () => {
     await page.getByRole("link", { name: "View your order" }).first().click();
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(page.getByLabel("Total price")).toHaveText("248.60 USD");
+    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
     await expect(page.getByText("Confirmed").first()).toBeVisible();
 
     await page.getByRole("link", { name: "My orders" }).first().click();

@@ -29,7 +29,7 @@ export function PricingAndRatesAdmin() {
   );
 
   // Pricing parameter form
-  const [paramKey, setParamKey] = useState("labor_rate_per_day.FABRICATION");
+  const [paramKey, setParamKey] = useState("");
   const [paramValue, setParamValue] = useState("");
   const [paramEffective, setParamEffective] = useState("");
   const [paramBusy, setParamBusy] = useState(false);
@@ -52,13 +52,19 @@ export function PricingAndRatesAdmin() {
     pricing.status === "ready" &&
     pricing.data.items.some((item) => item.current === null || item.current.value === "0");
 
+  // The keys come from the API. Until the admin picks one, the first listed key is selected,
+  // so the submitted key always matches what the select shows.
+  const pricingKeys = pricing.status === "ready" ? pricing.data.items.map((item) => item.key) : [];
+  const selectedKey = pricingKeys.includes(paramKey) ? paramKey : (pricingKeys[0] ?? "");
+
   async function handleAddParam(event: FormEvent) {
     event.preventDefault();
+    if (!selectedKey) return;
     setParamBusy(true);
     setParamError(null);
     try {
       await createPricingParameter({
-        key: paramKey,
+        key: selectedKey,
         value: paramValue.trim(),
         effective_from: paramEffective.trim() || undefined,
       });
@@ -121,7 +127,7 @@ export function PricingAndRatesAdmin() {
                 <select
                   id="pricing-key"
                   className="input"
-                  value={paramKey}
+                  value={selectedKey}
                   onChange={(e) => setParamKey(e.target.value)}
                 >
                   {pricing.data.items.map((item) => (
@@ -146,7 +152,7 @@ export function PricingAndRatesAdmin() {
                 error={paramErrors.effective_from}
               />
               <div className="row-actions">
-                <Button type="submit" loading={paramBusy}>
+                <Button type="submit" loading={paramBusy} disabled={!selectedKey}>
                   Append parameter value
                 </Button>
               </div>

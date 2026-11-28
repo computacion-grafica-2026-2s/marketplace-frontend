@@ -1,20 +1,14 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { InventoryAdjustForm, MaterialPricesPanel } from "@/components/admin/MaterialsAdmin";
 import type { MaterialAdminResponse, PriceResponse } from "@/lib/api/types";
 import { setAccessToken } from "@/lib/api/token-store";
-import { API, errorBody } from "@/test/api-mock";
+import { API, errorBody, server } from "@/test/api-mock";
 
-const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterEach(() => {
-  server.resetHandlers();
-  setAccessToken(null);
-});
-afterAll(() => server.close());
+// The shared server from src/test/setup.ts handles listen, reset and the token cleanup.
+// A second setupServer() here would intercept every request twice.
 
 const SAMPLE_MATERIAL: MaterialAdminResponse = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",

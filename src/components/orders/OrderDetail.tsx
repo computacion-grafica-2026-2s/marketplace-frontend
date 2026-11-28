@@ -54,7 +54,8 @@ export function OrderSummary({
       </Card>
       <Card title="Price">
         {order.total_price ? (
-          <p className="total-price" aria-label="Total price">
+          <p className="total-price">
+            <span className="sr-only">Total price: </span>
             {formatMoney(order.total_price.amount, order.total_price.currency)}
           </p>
         ) : (

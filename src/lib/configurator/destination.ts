@@ -1,11 +1,16 @@
 import type { Destination } from "@/lib/api/types";
 /**
  * Limits of the OpenAPI `Destination` schema (docs/phase3/openapi-draft.yaml in the platform
- * repository): country_code ^[A-Z]{2}$, city max 120, postal_code max 20, address_line max 200.
+ * repository and openapi/openapi.json): country_code ^[A-Z]{2}$, region_code optional with max 20,
+ * city max 120, postal_code max 20, address_line max 200.
  * The generated types do not carry these constraints, so they are repeated here.
- * region_code has no documented length limit and is optional.
  */
-export const DESTINATION_LIMITS = { city: 120, postal_code: 20, address_line: 200 } as const;
+export const DESTINATION_LIMITS = {
+  region_code: 20,
+  city: 120,
+  postal_code: 20,
+  address_line: 200,
+} as const;
 export type DestinationField = keyof Destination;
 export type DestinationValues = Record<DestinationField, string>;
 export type DestinationErrors = Partial<Record<DestinationField, string>>;
@@ -38,6 +43,9 @@ export function validateDestination(values: DestinationValues): DestinationError
     else if (value.length > DESTINATION_LIMITS[field]) {
       errors[field] = `${labels[field]} can have at most ${DESTINATION_LIMITS[field]} characters.`;
     }
+  }
+  if (values.region_code.trim().length > DESTINATION_LIMITS.region_code) {
+    errors.region_code = `Region can have at most ${DESTINATION_LIMITS.region_code} characters.`;
   }
   return errors;
 }

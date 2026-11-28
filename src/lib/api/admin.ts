@@ -1,7 +1,6 @@
 import { apiFetch } from "./client";
 import type {
   AdminOrderPage,
-  AdminOrderResponse,
   AdminParameterResponse,
   AdminProductDetail,
   AdminProductPage,
@@ -29,6 +28,7 @@ import type {
   OperationMaterialUpdate,
   OperationResponse,
   OperationUpdate,
+  Order,
   OrderStatusUpdate,
   ParameterCreate,
   ParameterUpdate,
@@ -320,7 +320,7 @@ export function createComponentInput(
 }
 
 export function deleteComponentInput(inputId: string): Promise<void> {
-  return apiFetch<void>(`/admin/component-inputs/${encodeURIComponent(inputId)}`, {
+  return apiFetch<void>(`/admin/operation-component-inputs/${encodeURIComponent(inputId)}`, {
     method: "DELETE",
   });
 }
@@ -365,11 +365,8 @@ export function listAdminOrders(
   });
 }
 
-export function updateOrderStatus(
-  orderId: string,
-  body: OrderStatusUpdate,
-): Promise<AdminOrderResponse> {
-  return apiFetch<AdminOrderResponse>(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
+export function updateOrderStatus(orderId: string, body: OrderStatusUpdate): Promise<Order> {
+  return apiFetch<Order>(`/admin/orders/${encodeURIComponent(orderId)}/status`, {
     method: "PATCH",
     body,
   });

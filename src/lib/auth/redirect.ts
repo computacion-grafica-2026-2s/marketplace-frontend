@@ -3,6 +3,9 @@ export function safeNextPath(value: string | null | undefined, fallback = "/"): 
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return fallback;
   }
+  // URL parsers strip tabs and newlines, so "/\t/evil.com" would become "//evil.com".
+  // Reject every control character and space instead of trying to normalise them.
+  if (/[\u0000-\u0020\u007f]/.test(value)) return fallback;
   return value;
 }
 

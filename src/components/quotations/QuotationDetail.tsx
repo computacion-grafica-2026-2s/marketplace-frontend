@@ -96,7 +96,8 @@ export function Price({ quotation }: { quotation: Quotation }) {
     <Card title="Price">
       {total ? (
         <>
-          <p className="total-price" aria-label="Total price">
+          <p className="total-price">
+            <span className="sr-only">Total price: </span>
             {formatMoney(total.amount, total.currency)}
           </p>
           {quotation.price_breakdown.length > 0 ? (

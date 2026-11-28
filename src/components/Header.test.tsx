@@ -1,0 +1,44 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { authHandlers, createState, server } from "@/test/api-mock";
+import { Header } from "./Header";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+function renderHeader() {
+  return render(
+    <AuthProvider>
+      <Header />
+    </AuthProvider>,
+  );
+}
+
+function expectBrand() {
+  const banner = screen.getByRole("banner");
+  const brand = within(banner).getByRole("link", { name: "Go to catalog" });
+  expect(brand).toHaveAttribute("href", "/");
+  expect(brand.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  expect(banner).not.toHaveTextContent(/marketplace/i);
+}
+
+describe("Header brand", () => {
+  it("shows a logo link to the catalog for anonymous users", async () => {
+    server.use(...authHandlers(createState({ refreshValid: false })));
+    renderHeader();
+    expect(await screen.findByRole("link", { name: "Log in" })).toBeInTheDocument();
+    expectBrand();
+  });
+
+  it("keeps the logo link separate from the Home link when signed in", async () => {
+    server.use(...authHandlers(createState({ refreshValid: true })));
+    renderHeader();
+    expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expectBrand();
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  });
+});

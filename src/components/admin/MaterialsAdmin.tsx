@@ -274,10 +274,15 @@ export function MaterialsAdmin() {
   const createFieldErrors = extractFieldErrors(createError);
   const editFieldErrors = extractFieldErrors(editError);
 
-  const selectedMaterial =
+  // Keep the open panel mounted while the list reloads after a save, so its success message
+  // and its own pagination survive. The previous page's data is used until the reload ends.
+  const materialItems =
     materials.status === "ready"
-      ? (materials.data.items.find((m) => m.id === selectedId) ?? null)
-      : null;
+      ? materials.data.items
+      : materials.status === "loading"
+        ? (materials.previous?.items ?? [])
+        : [];
+  const selectedMaterial = materialItems.find((m) => m.id === selectedId) ?? null;
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -383,7 +388,14 @@ export function MaterialsAdmin() {
       ) : materials.status === "error" ? (
         <ErrorAlert error={materials.error} />
       ) : materials.data.items.length === 0 ? (
-        <p className="muted">No materials found.</p>
+        <div className="row-actions">
+          <p className="muted">No materials found.</p>
+          {page > 1 ? (
+            <Button variant="secondary" onClick={() => setPage(1)}>
+              Back to first page
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <>
           <div className="table-wrap">
@@ -477,7 +489,7 @@ export function MaterialsAdmin() {
 
       {selectedMaterial && panelMode === "inventory" ? (
         <InventoryAdjustForm
-          key={`inv-${selectedMaterial.id}-${selectedMaterial.on_hand_quantity}`}
+          key={`inv-${selectedMaterial.id}`}
           material={selectedMaterial}
           onAdjusted={reloadMaterials}
         />

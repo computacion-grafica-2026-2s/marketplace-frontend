@@ -18,6 +18,12 @@ export function newUser(prefix: string, name = "Order Tester"): TestUser {
   };
 }
 
+/**
+ * The total price paragraph. Its accessible text starts with a visually hidden
+ * "Total price: " prefix, so assertions include it, for example "Total price: 248.60 USD".
+ */
+export const totalPrice = (page: Page) => page.locator("p.total-price");
+
 /** Registers through the UI and logs in. */
 export async function registerAndLogin(page: Page, user: TestUser) {
   await page.goto("/register");

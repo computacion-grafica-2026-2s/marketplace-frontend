@@ -419,7 +419,7 @@ const server = createServer(async (req, res) => {
   const path = (req.url || "").split("?")[0];
   if (req.method === "OPTIONS") {
     return send(res, 204, undefined, {
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     });
   }
