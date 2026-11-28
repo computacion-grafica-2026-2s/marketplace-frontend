@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert } from "@/components/ui/Alert";
@@ -108,6 +108,9 @@ export function Configurator({
       submitted ? true : destinationTouched.has(field as DestinationField),
     ),
   );
+  // One Idempotency-Key per distinct request body: a retry of the same body reuses it, so a
+  // lost 202 response does not create a second quotation. Any change gets a new key.
+  const lastAttempt = useRef<{ body: string; key: string } | null>(null);
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!serverValid || submitting || validation.status !== "done") return;
@@ -122,11 +125,16 @@ export function Configurator({
     try {
       // The server's normalized configuration (canonical decimal strings) is what gets sent.
       const normalized = onlyScalars(validation.result.normalized_configuration) ?? configuration;
-      const created = await createQuotation({
+      const request = {
         product_id: productId,
         configuration: normalized,
         destination: toDestination(destination),
-      });
+      };
+      const body = JSON.stringify(request);
+      if (lastAttempt.current?.body !== body) {
+        lastAttempt.current = { body, key: newIdempotencyKey() };
+      }
+      const created = await createQuotation(request, lastAttempt.current.key);
       router.push(`/quotations/${encodeURIComponent(created.id)}/progress`);
     } catch (error) {
       setSubmitError(error);
@@ -206,4 +214,11 @@ export function Configurator({
       </div>
     </form>
   );
+}
+
+/** Random key for the Idempotency-Key header. randomUUID needs a secure context, so fall back. */
+function newIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }

@@ -31,7 +31,8 @@ export function OperationsMonitorAdmin() {
   const reconciliation = useResource("admin:reconciliation", (signal) =>
     getStockReconciliation(signal),
   );
-  const audit = useResource(`admin:audit:${auditPage}`, (signal) =>
+  // A retry writes an audit entry, so the audit log reloads together with the jobs.
+  const audit = useResource(`admin:audit:${auditPage}:${jobReloadKey}`, (signal) =>
     listAuditLog({ page: auditPage, pageSize: 15 }, signal),
   );
 
@@ -62,7 +63,12 @@ export function OperationsMonitorAdmin() {
           <ErrorAlert error={reconciliation.error} />
         ) : (
           <div className="stack-sm">
-            <p className="muted">Checked at {formatDateTime(reconciliation.data.checked_at)}</p>
+            <div className="row-actions">
+              <p className="muted">Checked at {formatDateTime(reconciliation.data.checked_at)}</p>
+              <Button variant="secondary" onClick={reconciliation.reload}>
+                Run check again
+              </Button>
+            </div>
             {reconciliation.data.ok ? (
               <Alert variant="success" title="All materials consistent">
                 <p>
@@ -124,7 +130,14 @@ export function OperationsMonitorAdmin() {
           ) : jobs.status === "error" ? (
             <ErrorAlert error={jobs.error} />
           ) : jobs.data.items.length === 0 ? (
-            <p className="muted">No jobs found.</p>
+            <div className="row-actions">
+              <p className="muted">No jobs found.</p>
+              {jobPage > 1 ? (
+                <Button variant="secondary" onClick={() => setJobPage(1)}>
+                  Back to first page
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <>
               <div className="table-wrap">

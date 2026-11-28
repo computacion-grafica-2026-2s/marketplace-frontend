@@ -1,11 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Header } from "@/components/Header";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { getAccessToken } from "@/lib/api/token-store";
-import { authHandlers, createState, server } from "@/test/api-mock";
+import { API, authHandlers, createState, server } from "@/test/api-mock";
 import { AuthProvider } from "./AuthProvider";
 import { RequireAuth } from "./RequireAuth";
 
@@ -156,6 +157,35 @@ describe("logout", () => {
     expect(state.refreshValid).toBe(false);
     expect(getAccessToken()).toBeNull();
     expect(await screen.findByRole("link", { name: "Log in" })).toBeInTheDocument();
+  });
+});
+
+describe("logout when the server is unreachable", () => {
+  it("stays logged in, explains the problem and lets the user retry", async () => {
+    const state = createState({ refreshValid: true });
+    server.use(...authHandlers(state));
+    let failNext = true;
+    server.use(
+      http.post(`${API}/auth/logout`, () => {
+        if (failNext) {
+          failNext = false;
+          return HttpResponse.error();
+        }
+        state.refreshValid = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    withAuth(<Header />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    expect(await screen.findByText("You are still logged in")).toBeInTheDocument();
+    expect(nav.push).not.toHaveBeenCalled();
+    expect(state.refreshValid).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login"));
+    expect(state.refreshValid).toBe(false);
+    expect(screen.queryByText("You are still logged in")).not.toBeInTheDocument();
   });
 });
 

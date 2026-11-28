@@ -9,9 +9,18 @@ import type {
 /**
  * Requests a quotation (asynchronous, 202). The body has no price or quantity fields on purpose.
  * The progress of the returned quotation is shown by /quotations/{id}/progress.
+ * Pass the same `idempotencyKey` when retrying the same request, so a lost response does not
+ * create a second quotation.
  */
-export function createQuotation(request: QuotationCreate): Promise<QuotationStatus> {
-  return apiFetch<QuotationStatus>("/quotations", { method: "POST", body: request });
+export function createQuotation(
+  request: QuotationCreate,
+  idempotencyKey?: string,
+): Promise<QuotationStatus> {
+  return apiFetch<QuotationStatus>("/quotations", {
+    method: "POST",
+    body: request,
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
+  });
 }
 /** Lightweight status for polling. 404 for unknown ids and for quotations of other users. */
 export function getQuotationStatus(id: string, signal?: AbortSignal): Promise<QuotationStatus> {

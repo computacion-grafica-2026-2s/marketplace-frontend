@@ -90,7 +90,7 @@ describe("order detail", () => {
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
     expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
     expect(screen.getByText(/November 27, 2026/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Total price")).toHaveTextContent("248.60 USD");
+    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");
     expect(screen.getByText("December 9, 2026")).toBeInTheDocument();
     expect(await screen.findByText("API disclaimer text.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View the quotation" })).toHaveAttribute(

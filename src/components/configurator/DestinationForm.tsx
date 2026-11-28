@@ -41,7 +41,13 @@ export function DestinationForm({
           {...common("country_code")}
           onChange={(event) => onChange("country_code", event.target.value.toUpperCase())}
         />
-        <Input label="Region (optional)" autoComplete="address-level1" {...common("region_code")} />
+        <Input
+          label="Region (optional)"
+          hint="Region or state code, for example TX."
+          autoComplete="address-level1"
+          maxLength={DESTINATION_LIMITS.region_code}
+          {...common("region_code")}
+        />
         <Input
           label="City"
           autoComplete="address-level2"

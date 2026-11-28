@@ -297,6 +297,7 @@ describe("destination and request quotation", () => {
     expect(screen.getByLabelText("Postal code")).toHaveAttribute("maxlength", "20");
     expect(screen.getByLabelText("Address line")).toHaveAttribute("maxlength", "200");
     expect(screen.getByLabelText("Region (optional)")).not.toBeRequired();
+    expect(screen.getByLabelText("Region (optional)")).toHaveAttribute("maxlength", "20");
   });
   it("posts the quotation with string numbers and navigates to the progress page", async () => {
     const { mock, user } = setup({
@@ -338,6 +339,43 @@ describe("destination and request quotation", () => {
     await user.click(submit());
     await waitFor(() => expect(mock.quotationBodies).toHaveLength(1));
     expect(mock.quotationBodies[0]).toMatchObject({ destination: { region_code: "TX" } });
+  });
+  it("reuses the Idempotency-Key when the same request is retried after a network error", async () => {
+    const { handlers } = catalogHandlers({});
+    server.use(...handlers);
+    const keys: (string | null)[] = [];
+    let calls = 0;
+    server.use(
+      http.post(`${API}/quotations`, ({ request }) => {
+        keys.push(request.headers.get("Idempotency-Key"));
+        calls += 1;
+        if (calls === 1) return HttpResponse.error();
+        return HttpResponse.json(
+          { id: "66666666-6666-4666-8666-666666666666", status: "PENDING" },
+          {
+            status: 202,
+          },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <Configurator
+        productId={PRODUCT_ID}
+        parameters={parameterFixture}
+        validationDelayMs={DELAY}
+      />,
+    );
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await fillDestination(user);
+    await user.click(submit());
+    await waitFor(() => expect(keys).toHaveLength(1));
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await user.click(submit());
+    await waitFor(() => expect(nav.push).toHaveBeenCalled());
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
   });
   it("shows destination errors and does not post when the destination is incomplete", async () => {
     const { mock, user } = setup();

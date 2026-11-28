@@ -52,7 +52,14 @@ export function OrdersAdmin() {
       ) : orders.status === "error" ? (
         <ErrorAlert error={orders.error} />
       ) : orders.data.items.length === 0 ? (
-        <p className="muted">No orders found.</p>
+        <div className="row-actions">
+          <p className="muted">No orders found.</p>
+          {page > 1 ? (
+            <Button variant="secondary" onClick={() => setPage(1)}>
+              Back to first page
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <>
           <div className="table-wrap">
@@ -148,6 +155,7 @@ export function OrdersAdmin() {
             : "Completing this order will consume reserved inventory permanently. This cannot be undone."
         }
         confirmLabel={pendingAction?.status === "CANCELLED" ? "Cancel order" : "Complete order"}
+        cancelLabel={pendingAction?.status === "CANCELLED" ? "Keep order" : "Cancel"}
         busy={busy}
         onConfirm={() =>
           pendingAction ? applyStatus(pendingAction.orderId, pendingAction.status) : undefined

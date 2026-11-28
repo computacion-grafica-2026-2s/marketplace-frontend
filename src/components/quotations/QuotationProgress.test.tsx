@@ -53,7 +53,7 @@ describe("step indicator for in-progress statuses", () => {
       await showStatus("GENERATING_CAD")
     )();
     const live = document.querySelector("[aria-live='polite']");
-    expect(live).toHaveTextContent("Quotation status: generating cad");
+    expect(live).toHaveTextContent("Quotation status: Preparing drawing");
   });
 });
 describe("final states", () => {

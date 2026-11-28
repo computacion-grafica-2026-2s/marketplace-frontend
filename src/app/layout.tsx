@@ -5,7 +5,7 @@ import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Marketplace", template: "%s | Marketplace" },
+  title: { default: "Parametric products", template: "%s" },
   description: "Parametric products, configured and quoted online.",
 };
 
@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {children}
           </main>
           <footer className="site-footer">
-            <div className="container">Marketplace</div>
+            <div className="container">Parametric products, configured and quoted online.</div>
           </footer>
         </AuthProvider>
       </body>
