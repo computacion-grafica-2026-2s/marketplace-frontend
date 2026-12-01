@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 
-const ITEMS = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/materials", label: "Materials & stock" },
-  { href: "/admin/pricing", label: "Rates & pricing" },
-  { href: "/admin/products", label: "Products" },
-  { href: "/admin/quotations", label: "Quotations" },
-  { href: "/admin/orders", label: "Orders" },
-  { href: "/admin/operations", label: "Jobs & audit" },
-] as const;
+const ITEMS: ReadonlyArray<{ href: string; label: string; icon: IconName }> = [
+  { href: "/admin", label: "Overview", icon: "grid" },
+  { href: "/admin/materials", label: "Materials & stock", icon: "box" },
+  { href: "/admin/pricing", label: "Rates & pricing", icon: "quote" },
+  { href: "/admin/products", label: "Products", icon: "orders" },
+  { href: "/admin/quotations", label: "Quotations", icon: "quote" },
+  { href: "/admin/orders", label: "Orders", icon: "orders" },
+  { href: "/admin/operations", label: "Jobs & audit", icon: "settings" },
+];
 
 export function AdminNav() {
   const pathname = usePathname();
@@ -27,7 +29,8 @@ export function AdminNav() {
             className="nav-link"
             aria-current={active ? "page" : undefined}
           >
-            {item.label}
+            <Icon name={item.icon} size={17} />
+            <span>{item.label}</span>
           </Link>
         );
       })}
