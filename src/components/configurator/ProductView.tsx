@@ -1,14 +1,17 @@
 "use client";
+
 import Link from "next/link";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { getProduct, listProductParameters } from "@/lib/api/catalog";
 import { isApiError } from "@/lib/api/errors";
 import { useResource } from "@/lib/useResource";
 import { Configurator } from "./Configurator";
+
 /** Product page: loads the product and its parameter definitions, then renders the configurator. */
 export function ProductView({
   productId,
@@ -51,22 +54,35 @@ export function ProductView({
   }
   const { product, parameters } = state.data;
   return (
-    <div className="stack">
-      <p>
-        <Link href="/">&larr; All products</Link>
-      </p>
-      <div className="product-header">
-        <ProductImage reference={product.image_reference} name={product.name ?? "Product"} />
-        <div className="stack-sm">
-          <h1>{product.name}</h1>
-          {product.description ? <p className="muted">{product.description}</p> : null}
+    <div className="stack product-page">
+      <Link href="/" className="back-link">
+        <span aria-hidden="true">←</span> All products
+      </Link>
+      <div className="product-layout">
+        <aside className="product-summary">
+          <div className="product-header">
+            <ProductImage reference={product.image_reference} name={product.name ?? "Product"} />
+            <div className="product-heading stack-sm">
+              <p className="eyebrow">
+                <Icon name="box" size={16} /> Product configurator
+              </p>
+              <h1>{product.name}</h1>
+              {product.description ? <p className="muted">{product.description}</p> : null}
+            </div>
+          </div>
+          <div className="product-summary-note">
+            <Icon name="settings" size={19} />
+            <p>Adjust the available parameters. Every value is checked before quotation.</p>
+          </div>
+        </aside>
+        <div className="configurator-panel">
+          <Configurator
+            productId={productId}
+            parameters={parameters}
+            validationDelayMs={validationDelayMs}
+          />
         </div>
       </div>
-      <Configurator
-        productId={productId}
-        parameters={parameters}
-        validationDelayMs={validationDelayMs}
-      />
     </div>
   );
 }

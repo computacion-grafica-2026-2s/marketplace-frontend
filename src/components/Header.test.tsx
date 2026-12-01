@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { authHandlers, createState, server } from "@/test/api-mock";
@@ -40,5 +41,19 @@ describe("Header brand", () => {
     expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
     expectBrand();
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("switches between the dark and light grayscale themes", async () => {
+    server.use(...authHandlers(createState({ refreshValid: false })));
+    document.documentElement.dataset.theme = "dark";
+    renderHeader();
+
+    const user = userEvent.setup();
+    const lightThemeButton = await screen.findByRole("button", { name: "Switch to light theme" });
+    await user.click(lightThemeButton);
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+
+    await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
   });
 });

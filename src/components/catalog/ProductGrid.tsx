@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { listProducts } from "@/lib/api/catalog";
 import type { Product } from "@/lib/api/types";
@@ -20,6 +21,9 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
         </h2>
         {product.description ? <p className="muted">{product.description}</p> : null}
+        <span className="product-card-action" aria-hidden="true">
+          Configure product <Icon name="arrow" size={18} />
+        </span>
       </div>
     </li>
   );
