@@ -27,6 +27,8 @@ async function registerAndLogin(page: Page, name = "Quote Tester") {
 /** Configures INTERIOR_STUDY with table_width 1200 and requests a quotation. */
 async function requestQuotation(page: Page, country: string) {
   await page.getByRole("link", { name: "Interior study" }).click();
+  // The product page opens on the default-model summary; customise to edit parameters.
+  await page.getByRole("button", { name: "Customise" }).click();
   const width = page.getByLabel(/Table width/).first();
   await width.fill("1200");
   await expect(page.getByText("The configuration is valid.")).toBeVisible();

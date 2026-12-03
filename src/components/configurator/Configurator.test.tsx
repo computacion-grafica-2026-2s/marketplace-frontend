@@ -25,7 +25,12 @@ function setup(
   const { mock, handlers } = catalogHandlers({ parameters, ...options });
   server.use(...handlers);
   const view = render(
-    <Configurator productId={PRODUCT_ID} parameters={parameters} validationDelayMs={delay} />,
+    <Configurator
+      productId={PRODUCT_ID}
+      parameters={parameters}
+      initialMode="custom"
+      validationDelayMs={delay}
+    />,
   );
   return { mock, view, user: userEvent.setup() };
 }
@@ -64,6 +69,7 @@ describe("rendering from definitions", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={[...parameterFixture, extraParameter]}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );
@@ -274,6 +280,7 @@ describe("submit gating", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={parameterFixture}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );
@@ -363,6 +370,7 @@ describe("destination and request quotation", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={parameterFixture}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );
@@ -412,6 +420,7 @@ describe("destination and request quotation", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={parameterFixture}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );

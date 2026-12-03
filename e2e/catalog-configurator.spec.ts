@@ -27,14 +27,22 @@ test("catalog and configurator: dashboard to a valid configuration", async ({ pa
     await expect(page.getByText("Product not found")).toBeVisible();
     await page.getByRole("link", { name: "Back to products" }).click();
   });
-  await test.step("dashboard shows one card per product returned by the API", async () => {
-    const cards = page.getByRole("list", { name: "Products" }).getByRole("listitem");
-    await expect(cards).toHaveCount(4);
+  await test.step("dashboard groups products by category and links to one", async () => {
+    // INTERIOR_STUDY is seeded in the MUEBLE_INTERIOR category.
+    const cards = page.getByRole("list", { name: "Mueble interior" }).getByRole("listitem");
+    await expect(cards.first()).toBeVisible();
     await page.getByRole("link", { name: "Interior study" }).click();
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
   });
+  const submit = page.getByRole("button", { name: /Request (this model|quotation)/ });
+  await test.step("the default model is shown first and can be requested as is", async () => {
+    await expect(page.getByText("Default model")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Request this model" })).toBeEnabled();
+  });
+  await test.step("choosing Customise reveals the editable configurator", async () => {
+    await page.getByRole("button", { name: "Customise" }).click();
+  });
   const width = page.getByLabel(/Table width/).first();
-  const submit = page.getByRole("button", { name: "Request quotation" });
   await test.step("the default configuration is valid according to the server", async () => {
     await expect(width).toHaveValue("1200");
     await expect(page.getByText("The configuration is valid.")).toBeVisible();

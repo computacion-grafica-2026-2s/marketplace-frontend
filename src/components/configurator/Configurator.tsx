@@ -27,11 +27,16 @@ import {
   DEFAULT_VALIDATION_DELAY_MS,
   useServerValidation,
 } from "@/lib/configurator/useServerValidation";
+import { DefaultModelSummary } from "./DefaultModelSummary";
 import { DestinationForm } from "./DestinationForm";
 import { ParameterField } from "./ParameterField";
+/** "summary": default values shown read-only, only the destination is asked. "custom": full editor. */
+export type ConfiguratorMode = "summary" | "custom";
 export interface ConfiguratorProps {
   productId: string;
   parameters: readonly ProductParameter[];
+  /** The step the page starts on. Defaults to the default-model summary. */
+  initialMode?: ConfiguratorMode;
   /** Debounce before the server validation request. Tests pass a small value. */
   validationDelayMs?: number;
 }
@@ -46,11 +51,13 @@ function onlyScalars(value: Record<string, unknown> | null | undefined): Configu
 export function Configurator({
   productId,
   parameters,
+  initialMode = "summary",
   validationDelayMs = DEFAULT_VALIDATION_DELAY_MS,
 }: ConfiguratorProps) {
   const router = useRouter();
   const idPrefix = useId();
   const definitions = useMemo(() => sortParameters(parameters), [parameters]);
+  const [mode, setMode] = useState<ConfiguratorMode>(initialMode);
   const [entered, setEntered] = useState<FormValues>({});
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [destination, setDestination] = useState<DestinationValues>(EMPTY_DESTINATION);
@@ -60,8 +67,14 @@ export function Configurator({
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
+  const customising = mode === "custom";
+  // In summary mode nothing is entered, so every parameter keeps its API default.
+  const effectiveEntered = customising ? entered : {};
   // Defaults for parameters the user has not touched, so parameters added later appear.
-  const values = useMemo(() => reconcileValues(definitions, entered), [definitions, entered]);
+  const values = useMemo(
+    () => reconcileValues(definitions, effectiveEntered),
+    [definitions, effectiveEntered],
+  );
   const configuration = useMemo(
     () => buildConfiguration(definitions, values),
     [definitions, values],
@@ -158,42 +171,57 @@ export function Configurator({
   } else {
     status = <p className="status-line">Fix the highlighted values to continue.</p>;
   }
+  const submitLabel = customising ? "Request quotation" : "Request this model";
   return (
     <form className="stack" noValidate onSubmit={handleSubmit} aria-label="Product configuration">
-      <Card title="Configuration">
-        {definitions.length === 0 ? (
-          <p className="muted">This product has no parameters to configure.</p>
-        ) : (
-          <div className="form-grid">
-            {definitions.map((def) => (
-              <ParameterField
-                key={def.name}
-                definition={def}
-                value={values[def.name]}
-                error={errorFor.get(def.name)}
-                idPrefix={`${idPrefix}-param`}
-                onChange={(value) => setValue(def.name, value)}
-                onBlur={() => setTouched((current) => new Set(current).add(def.name))}
-              />
-            ))}
-          </div>
-        )}
-        {general.length > 0 ? (
-          <Alert variant="error">
-            <ul className="alert-list">
-              {general.map((error, index) => (
-                <li key={`${error.parameter}-${index}`}>
-                  {error.parameter ? <strong>{error.parameter}: </strong> : null}
-                  {error.message}
-                </li>
+      {customising ? (
+        <Card title="Configuration">
+          {definitions.length === 0 ? (
+            <p className="muted">This product has no parameters to configure.</p>
+          ) : (
+            <div className="form-grid">
+              {definitions.map((def) => (
+                <ParameterField
+                  key={def.name}
+                  definition={def}
+                  value={values[def.name]}
+                  error={errorFor.get(def.name)}
+                  idPrefix={`${idPrefix}-param`}
+                  onChange={(value) => setValue(def.name, value)}
+                  onBlur={() => setTouched((current) => new Set(current).add(def.name))}
+                />
               ))}
-            </ul>
-          </Alert>
-        ) : null}
-        <div role="status" aria-live="polite">
-          {status}
-        </div>
-      </Card>
+            </div>
+          )}
+          {general.length > 0 ? (
+            <Alert variant="error">
+              <ul className="alert-list">
+                {general.map((error, index) => (
+                  <li key={`${error.parameter}-${index}`}>
+                    {error.parameter ? <strong>{error.parameter}: </strong> : null}
+                    {error.message}
+                  </li>
+                ))}
+              </ul>
+            </Alert>
+          ) : null}
+          <div role="status" aria-live="polite">
+            {status}
+          </div>
+        </Card>
+      ) : (
+        <Card title="Default model">
+          <p className="muted">
+            This is the standard model. Request it as is, or customise the values.
+          </p>
+          <DefaultModelSummary definitions={definitions} />
+          <div className="actions">
+            <Button type="button" variant="secondary" onClick={() => setMode("custom")}>
+              Customise
+            </Button>
+          </div>
+        </Card>
+      )}
       <Card>
         <DestinationForm
           values={destination}
@@ -206,7 +234,7 @@ export function Configurator({
       {submitError ? <ErrorAlert error={submitError} /> : null}
       <div className="actions">
         <Button type="submit" disabled={!serverValid} loading={submitting}>
-          Request quotation
+          {submitLabel}
         </Button>
         {!serverValid ? (
           <p className="field-hint">Available when the configuration is valid.</p>

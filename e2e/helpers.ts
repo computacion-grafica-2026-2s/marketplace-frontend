@@ -47,6 +47,8 @@ export async function login(page: Page, user: TestUser) {
 /** Configures INTERIOR_STUDY with table_width 1200 and requests a quotation for `country`. */
 export async function requestQuotation(page: Page, country: string) {
   await page.getByRole("link", { name: "Interior study" }).click();
+  // The product page opens on the default-model summary; customise to edit parameters.
+  await page.getByRole("button", { name: "Customise" }).click();
   await page
     .getByLabel(/Table width/)
     .first()

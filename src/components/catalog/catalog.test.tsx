@@ -49,14 +49,22 @@ describe("ProductImage", () => {
 describe("ProductGrid (dashboard)", () => {
   it("shows exactly the products returned by the API with name and description", async () => {
     const products = [
-      { ...productFixture, id: "a", name: "Alpha", description: "First" },
-      { ...productFixture, id: "b", name: "Beta", description: null, image_reference: "key-1" },
-      { ...productFixture, id: "c", name: "Gamma", description: "Third" },
-      { ...productFixture, id: "d", name: "Delta", description: "Fourth" },
+      { ...productFixture, id: "a", name: "Alpha", description: "First", category: "Furniture" },
+      {
+        ...productFixture,
+        id: "b",
+        name: "Beta",
+        description: null,
+        image_reference: "key-1",
+        category: "Furniture",
+      },
+      { ...productFixture, id: "c", name: "Gamma", description: "Third", category: "Furniture" },
+      { ...productFixture, id: "d", name: "Delta", description: "Fourth", category: "Furniture" },
     ];
     server.use(...catalogHandlers({ products }).handlers);
     render(<ProductGrid />);
-    const list = await screen.findByRole("list", { name: "Products" });
+    // All four share one category, so they appear in a single category list.
+    const list = await screen.findByRole("list", { name: "Furniture" });
     const cards = within(list).getAllByRole("listitem");
     expect(cards).toHaveLength(4);
     expect(within(cards[0]!).getByRole("link", { name: "Alpha" })).toHaveAttribute(
@@ -67,6 +75,26 @@ describe("ProductGrid (dashboard)", () => {
     // An opaque image key is not turned into an URL.
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getAllByTestId("image-placeholder")).toHaveLength(4);
+  });
+  it("groups products into separate category sections in a stable order", async () => {
+    const products = [
+      { ...productFixture, id: "a", name: "Silla ext", category: "MUEBLE_EXTERIOR" },
+      { ...productFixture, id: "b", name: "Mesa int", category: "MUEBLE_INTERIOR" },
+      { ...productFixture, id: "c", name: "Dron uno", category: "CHASIS_DRON" },
+      { ...productFixture, id: "d", name: "Dron dos", category: "CHASIS_DRON" },
+    ];
+    server.use(...catalogHandlers({ products }).handlers);
+    render(<ProductGrid />);
+    // Known categories render in the fixed order: interior, exterior, (musical), dron.
+    const headings = await screen.findAllByRole("heading", { level: 2 });
+    expect(headings.map((h) => h.textContent)).toEqual([
+      "Mueble interior",
+      "Mueble exterior",
+      "Chasis dron",
+    ]);
+    // The two drones share one list.
+    const dron = screen.getByRole("list", { name: "Chasis dron" });
+    expect(within(dron).getAllByRole("listitem")).toHaveLength(2);
   });
   it("shows an empty state", async () => {
     server.use(...catalogHandlers({ products: [] }).handlers);
@@ -98,10 +126,25 @@ describe("ProductGrid (dashboard)", () => {
   });
 });
 describe("ProductView (product page)", () => {
-  it("loads the product and generates the configurator from the API parameters", async () => {
+  it("starts on the default-model summary and asks only for the destination", async () => {
     server.use(...catalogHandlers({ parameters: [...parameterFixture, extraParameter] }).handlers);
     render(<ProductView productId={productFixture.id as string} validationDelayMs={10} />);
     expect(await screen.findByRole("heading", { name: "Study table" })).toBeInTheDocument();
+    // Default values are shown read-only, not as editable inputs.
+    expect(await screen.findByText("Default model")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Width (mm)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Paint sheen")).not.toBeInTheDocument();
+    // The default model can be requested as is once the server says it is valid.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Request this model" })).toBeEnabled(),
+    );
+    expect(screen.getByRole("button", { name: "Customise" })).toBeInTheDocument();
+  });
+  it("reveals the full configurator after choosing Customise", async () => {
+    server.use(...catalogHandlers({ parameters: [...parameterFixture, extraParameter] }).handlers);
+    render(<ProductView productId={productFixture.id as string} validationDelayMs={10} />);
+    await screen.findByRole("heading", { name: "Study table" });
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Customise" }));
     expect(await screen.findByLabelText("Paint sheen")).toBeInTheDocument();
     expect(screen.getByLabelText("Width (mm)")).toBeInTheDocument();
     await waitFor(() =>
