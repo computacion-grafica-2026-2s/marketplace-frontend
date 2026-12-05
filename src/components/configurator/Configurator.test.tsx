@@ -25,11 +25,16 @@ function setup(
   const { mock, handlers } = catalogHandlers({ parameters, ...options });
   server.use(...handlers);
   const view = render(
-    <Configurator productId={PRODUCT_ID} parameters={parameters} validationDelayMs={delay} />,
+    <Configurator
+      productId={PRODUCT_ID}
+      parameters={parameters}
+      initialMode="custom"
+      validationDelayMs={delay}
+    />,
   );
   return { mock, view, user: userEvent.setup() };
 }
-const submit = () => screen.getByRole("button", { name: "Request quotation" });
+const submit = () => screen.getByRole("button", { name: "Pedir cotización" });
 async function replaceValue(user: ReturnType<typeof userEvent.setup>, el: HTMLElement, v: string) {
   await user.clear(el);
   if (v) await user.type(el, v);
@@ -64,6 +69,7 @@ describe("rendering from definitions", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={[...parameterFixture, extraParameter]}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );
@@ -78,7 +84,7 @@ describe("rendering from definitions", () => {
   });
   it("renders a product with no parameters", () => {
     setup({}, []);
-    expect(screen.getByText("This product has no parameters to configure.")).toBeInTheDocument();
+    expect(screen.getByText("Este producto no tiene parámetros para configurar.")).toBeInTheDocument();
   });
 });
 describe("server validation request", () => {
@@ -227,7 +233,7 @@ describe("client-side mirror gives immediate feedback", () => {
   it("keeps the submit button disabled while the server has not confirmed", async () => {
     setup({}, parameterFixture, 60_000);
     expect(submit()).toBeDisabled();
-    expect(screen.getByText("Checking the configuration…")).toBeInTheDocument();
+    expect(screen.getByText("Comprobando la configuración…")).toBeInTheDocument();
   });
   it("lets the server result override the client mirror", async () => {
     // Narrow client-side limits that the server (authoritative) does not share.
@@ -244,7 +250,7 @@ describe("submit gating", () => {
     setup();
     expect(submit()).toBeDisabled();
     await waitFor(() => expect(submit()).toBeEnabled());
-    expect(screen.getByText("The configuration is valid.")).toBeInTheDocument();
+    expect(screen.getByText("La configuración es válida.")).toBeInTheDocument();
     // The debounce timer is faked: the changed value stays "being checked" for as long as the test
     // wants, so the assertion does not race against the real timer and the response.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -274,12 +280,13 @@ describe("submit gating", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={parameterFixture}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );
-    expect(await screen.findByText("The configuration could not be checked.")).toBeInTheDocument();
+    expect(await screen.findByText("No se pudo comprobar la configuración.")).toBeInTheDocument();
     expect(submit()).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(submit()).toBeEnabled());
   });
 });
@@ -363,6 +370,7 @@ describe("destination and request quotation", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={parameterFixture}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );
@@ -412,6 +420,7 @@ describe("destination and request quotation", () => {
       <Configurator
         productId={PRODUCT_ID}
         parameters={parameterFixture}
+        initialMode="custom"
         validationDelayMs={DELAY}
       />,
     );

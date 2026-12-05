@@ -1,10 +1,9 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 // Runs in both modes: against e2e/mock-api.mjs (default) and against a real backend
-// (E2E_BASE_URL). Both serve the seeded INTERIOR_STUDY product: table_width 800..2000 step 10
-// (default 1200), wood_finish (default oak), has_drawer.
-// It is a single test with steps because the real backend allows only a few registrations per
-// hour and per IP, so the whole flow shares one registered user.
+// (E2E_BASE_URL). Both serve the seeded INTERIOR_STUDY product (category MUEBLE_INTERIOR):
+// table_width 800..2000 step 10 (default 1200), wood_finish (default oak), has_drawer.
+// One test with steps because the real backend allows only a few registrations per hour and IP.
 
 async function registerAndLogin(page: Page) {
   const email = `cfg-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -18,47 +17,57 @@ async function registerAndLogin(page: Page) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome, Config Tester/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bienvenido, Config Tester/ })).toBeVisible();
 }
-test("catalog and configurator: dashboard to a valid configuration", async ({ page }) => {
+test("catálogo y configurador: de las categorías a una configuración válida", async ({ page }) => {
   await registerAndLogin(page);
-  await test.step("an unknown product shows a not found state", async () => {
+  await test.step("un producto desconocido muestra el estado de no encontrado", async () => {
     await page.goto("/products/00000000-0000-4000-8000-000000000000");
-    await expect(page.getByText("Product not found")).toBeVisible();
-    await page.getByRole("link", { name: "Back to products" }).click();
+    await expect(page.getByText("Producto no encontrado")).toBeVisible();
+    await page.getByRole("link", { name: "Volver a las categorías" }).click();
   });
-  await test.step("dashboard shows one card per product returned by the API", async () => {
-    const cards = page.getByRole("list", { name: "Products" }).getByRole("listitem");
-    await expect(cards).toHaveCount(4);
+  await test.step("nivel 1: el inicio muestra las categorías", async () => {
+    await expect(page.getByRole("link", { name: "Mueble interior" })).toBeVisible();
+    await page.getByRole("link", { name: "Mueble interior" }).click();
+  });
+  await test.step("nivel 2: la categoría lista sus productos", async () => {
+    await expect(page.getByRole("heading", { name: "Mueble interior" })).toBeVisible();
     await page.getByRole("link", { name: "Interior study" }).click();
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
   });
+  const submit = page.getByRole("button", { name: /Pedir (este modelo|cotización)/ });
+  await test.step("nivel 3: se muestra el modelo por defecto y se puede pedir tal cual", async () => {
+    await expect(page.getByText("Modelo por defecto")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pedir este modelo" })).toBeEnabled();
+  });
+  await test.step("al personalizar aparece el configurador editable", async () => {
+    await page.getByRole("button", { name: "Personalizar" }).click();
+  });
   const width = page.getByLabel(/Table width/).first();
-  const submit = page.getByRole("button", { name: "Request quotation" });
-  await test.step("the default configuration is valid according to the server", async () => {
+  await test.step("la configuración por defecto es válida según el servidor", async () => {
     await expect(width).toHaveValue("1200");
-    await expect(page.getByText("The configuration is valid.")).toBeVisible();
+    await expect(page.getByText("La configuración es válida.")).toBeVisible();
     await expect(submit).toBeEnabled();
   });
-  await test.step("1200 is on the 800 + n*10 grid", async () => {
+  await test.step("1200 está en la cuadrícula 800 + n*10", async () => {
     await width.fill("1200");
-    await expect(page.getByText("The configuration is valid.")).toBeVisible();
+    await expect(page.getByText("La configuración es válida.")).toBeVisible();
     await expect(submit).toBeEnabled();
   });
-  await test.step("1205 is not: the server error is inline and submit is disabled", async () => {
+  await test.step("1205 no lo está: el error del servidor es inline y el envío se deshabilita", async () => {
     await width.fill("1205");
     await expect(page.getByText(/800 plus a multiple of 10/)).toBeVisible();
     await expect(width).toHaveAttribute("aria-invalid", "true");
     await expect(width).toHaveAccessibleDescription(/800 plus a multiple of 10/);
     await expect(submit).toBeDisabled();
   });
-  await test.step("fixing the value makes the configuration valid again", async () => {
+  await test.step("corregir el valor hace la configuración válida de nuevo", async () => {
     await width.fill("1210");
-    await expect(page.getByText("The configuration is valid.")).toBeVisible();
+    await expect(page.getByText("La configuración es válida.")).toBeVisible();
     await expect(width).not.toHaveAttribute("aria-invalid", "true");
     await expect(submit).toBeEnabled();
   });
-  await test.step("request a quotation and land on the progress page", async () => {
+  await test.step("pedir una cotización y llegar a la página de progreso", async () => {
     // The destination is validated before anything is sent.
     await submit.click();
     await expect(page.getByText("City is required.")).toBeVisible();

@@ -21,7 +21,7 @@ test("register, log in, protected pages and log out", async ({ page }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome, Smoke Tester/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Bienvenido, Smoke Tester/ })).toBeVisible();
 
   // The access token is in memory only.
   const stored = await page.evaluate(
