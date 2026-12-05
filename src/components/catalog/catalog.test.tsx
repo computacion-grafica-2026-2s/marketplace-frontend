@@ -10,7 +10,8 @@ import {
   parameterFixture,
   productFixture,
 } from "@/test/catalog-mock";
-import { ProductGrid } from "./ProductGrid";
+import { CategoryGrid } from "./CategoryGrid";
+import { CategoryProductList } from "./CategoryProductList";
 import { ProductImage, usableImageSrc } from "./ProductImage";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 describe("usableImageSrc", () => {
@@ -46,69 +47,109 @@ describe("ProductImage", () => {
     return waitFor(() => expect(screen.getByTestId("image-placeholder")).toBeInTheDocument());
   });
 });
-describe("ProductGrid (dashboard)", () => {
-  it("shows exactly the products returned by the API with name and description", async () => {
+describe("CategoryGrid (nivel 1: categorías)", () => {
+  it("muestra una tarjeta por categoría con su etiqueta y conteo, en orden", async () => {
     const products = [
-      { ...productFixture, id: "a", name: "Alpha", description: "First" },
-      { ...productFixture, id: "b", name: "Beta", description: null, image_reference: "key-1" },
-      { ...productFixture, id: "c", name: "Gamma", description: "Third" },
-      { ...productFixture, id: "d", name: "Delta", description: "Fourth" },
+      { ...productFixture, id: "a", name: "Mesa int", category: "MUEBLE_INTERIOR" },
+      { ...productFixture, id: "b", name: "Dron uno", category: "CHASIS_DRON" },
+      { ...productFixture, id: "c", name: "Dron dos", category: "CHASIS_DRON" },
     ];
     server.use(...catalogHandlers({ products }).handlers);
-    render(<ProductGrid />);
-    const list = await screen.findByRole("list", { name: "Products" });
+    render(<CategoryGrid />);
+    const list = await screen.findByRole("list", { name: "Categorías" });
     const cards = within(list).getAllByRole("listitem");
-    expect(cards).toHaveLength(4);
-    expect(within(cards[0]!).getByRole("link", { name: "Alpha" })).toHaveAttribute(
+    // Known order: Mueble interior before Chasis dron.
+    expect(cards).toHaveLength(2);
+    const interior = within(cards[0]!);
+    expect(interior.getByRole("link", { name: "Mueble interior" })).toHaveAttribute(
       "href",
-      "/products/a",
+      "/categorias/mueble-interior",
     );
-    expect(within(cards[0]!).getByText("First")).toBeInTheDocument();
-    // An opaque image key is not turned into an URL.
-    expect(document.querySelector("img")).toBeNull();
-    expect(screen.getAllByTestId("image-placeholder")).toHaveLength(4);
+    expect(interior.getByText("1 producto")).toBeInTheDocument();
+    const dron = within(cards[1]!);
+    expect(dron.getByRole("link", { name: "Chasis dron" })).toHaveAttribute(
+      "href",
+      "/categorias/chasis-dron",
+    );
+    expect(dron.getByText("2 productos")).toBeInTheDocument();
   });
-  it("shows an empty state", async () => {
+  it("muestra el estado vacío", async () => {
     server.use(...catalogHandlers({ products: [] }).handlers);
-    render(<ProductGrid />);
-    expect(await screen.findByText(/No products are available/)).toBeInTheDocument();
+    render(<CategoryGrid />);
+    expect(await screen.findByText(/No hay productos disponibles/)).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
-  it("shows the API error and retries", async () => {
+  it("muestra el error de la API y reintenta", async () => {
     let fail = true;
-    const { handlers } = catalogHandlers({});
-    server.use(...handlers);
     server.use(
       http.get(`${API}/products`, () =>
         fail
-          ? HttpResponse.json(errorBody("INTERNAL_ERROR", "Something broke."), { status: 500 })
-          : HttpResponse.json([productFixture]),
+          ? HttpResponse.json(errorBody("INTERNAL_ERROR", "Algo falló."), { status: 500 })
+          : HttpResponse.json([{ ...productFixture, category: "MUEBLE_INTERIOR" }]),
       ),
     );
-    render(<ProductGrid />);
-    expect(await screen.findByText("Something broke.")).toBeInTheDocument();
+    render(<CategoryGrid />);
+    expect(await screen.findByText("Algo falló.")).toBeInTheDocument();
     fail = false;
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("link", { name: "Study table" })).toBeInTheDocument();
-  });
-  it("shows a network error", async () => {
-    server.use(http.get(`${API}/products`, () => HttpResponse.error()));
-    render(<ProductGrid />);
-    expect(await screen.findByText(/Could not reach the server/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("link", { name: "Mueble interior" })).toBeInTheDocument();
   });
 });
-describe("ProductView (product page)", () => {
-  it("loads the product and generates the configurator from the API parameters", async () => {
+describe("CategoryProductList (nivel 2: productos de una categoría)", () => {
+  it("lista solo los productos de la categoría, con medidas por defecto", async () => {
+    const products = [
+      { ...productFixture, id: "a", name: "Dron uno", category: "CHASIS_DRON" },
+      { ...productFixture, id: "b", name: "Mesa int", category: "MUEBLE_INTERIOR" },
+    ];
+    server.use(...catalogHandlers({ products }).handlers);
+    render(<CategoryProductList slug="chasis-dron" />);
+    expect(await screen.findByRole("heading", { name: "Chasis dron" })).toBeInTheDocument();
+    const list = await screen.findByRole("list", { name: /Productos de Chasis dron/ });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]!).getByRole("link", { name: "Dron uno" })).toHaveAttribute(
+      "href",
+      "/products/a",
+    );
+    // The numeric defaults appear as measures (parameterFixture has Width 1200 mm, Load, legs).
+    expect(within(rows[0]!).getByText(/Width: 1,?200 mm/)).toBeInTheDocument();
+    // There is a link back to the categories.
+    expect(screen.getByRole("link", { name: /Todas las categorías/ })).toHaveAttribute("href", "/");
+  });
+  it("muestra el estado vacío cuando la categoría no tiene productos", async () => {
+    server.use(
+      ...catalogHandlers({ products: [{ ...productFixture, category: "OTRA" }] }).handlers,
+    );
+    render(<CategoryProductList slug="chasis-dron" />);
+    expect(await screen.findByText("No hay productos en esta categoría.")).toBeInTheDocument();
+  });
+});
+describe("ProductView (nivel 3: página de producto)", () => {
+  it("abre en el resumen del modelo por defecto y solo pide el destino", async () => {
     server.use(...catalogHandlers({ parameters: [...parameterFixture, extraParameter] }).handlers);
     render(<ProductView productId={productFixture.id as string} validationDelayMs={10} />);
     expect(await screen.findByRole("heading", { name: "Study table" })).toBeInTheDocument();
+    expect(await screen.findByText("Modelo por defecto")).toBeInTheDocument();
+    // In summary mode the parameters are read-only, not editable inputs.
+    expect(screen.queryByLabelText("Width (mm)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Paint sheen")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Pedir este modelo" })).toBeEnabled(),
+    );
+    expect(screen.getByRole("button", { name: "Personalizar" })).toBeInTheDocument();
+  });
+  it("muestra el configurador completo tras elegir Personalizar", async () => {
+    server.use(...catalogHandlers({ parameters: [...parameterFixture, extraParameter] }).handlers);
+    render(<ProductView productId={productFixture.id as string} validationDelayMs={10} />);
+    await screen.findByRole("heading", { name: "Study table" });
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Personalizar" }));
     expect(await screen.findByLabelText("Paint sheen")).toBeInTheDocument();
     expect(screen.getByLabelText("Width (mm)")).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Request quotation" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "Pedir cotización" })).toBeEnabled(),
     );
   });
-  it("shows a not found state for a 404", async () => {
+  it("muestra el estado de no encontrado para un 404", async () => {
     server.use(
       http.get(`${API}/products/:id`, () =>
         HttpResponse.json(errorBody("NOT_FOUND", "Product not found."), { status: 404 }),
@@ -118,11 +159,14 @@ describe("ProductView (product page)", () => {
       ),
     );
     render(<ProductView productId="missing" />);
-    expect(await screen.findByText("Product not found")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to products" })).toHaveAttribute("href", "/");
+    expect(await screen.findByText("Producto no encontrado")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Volver a las categorías" })).toHaveAttribute(
+      "href",
+      "/",
+    );
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
   });
-  it("shows other errors with a retry", async () => {
+  it("muestra otros errores con un botón de reintento", async () => {
     server.use(
       http.get(`${API}/products/:id`, () =>
         HttpResponse.json(errorBody("INTERNAL_ERROR", "Server trouble."), { status: 500 }),
@@ -131,6 +175,6 @@ describe("ProductView (product page)", () => {
     );
     render(<ProductView productId={productFixture.id as string} />);
     expect(await screen.findByText("Server trouble.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
   });
 });

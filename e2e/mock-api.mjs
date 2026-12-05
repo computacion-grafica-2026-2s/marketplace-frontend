@@ -140,12 +140,12 @@ const bool = (name, display, order) => ({
   is_required: false,
   display_order: order,
 });
-const product = (id, code, name, description) => ({
+const product = (id, code, name, description, category) => ({
   id,
   code,
   name,
   description,
-  category: "PLACEHOLDER",
+  category,
   image_reference: null,
 });
 const PRODUCTS = [
@@ -154,24 +154,28 @@ const PRODUCTS = [
     "DRONE_CHASSIS",
     "Drone chassis",
     "PLACEHOLDER quadcopter frame.",
+    "CHASIS_DRON",
   ),
   product(
     "21af2718-1779-4290-b730-a7e72f3dea49",
     "EXTERIOR_STUDY",
     "Exterior study",
     "PLACEHOLDER garden studio.",
+    "MUEBLE_EXTERIOR",
   ),
   product(
     "49646096-de4f-4813-9975-ebf75121cfd0",
     "INTERIOR_STUDY",
     "Interior study",
     "PLACEHOLDER study table with a chair.",
+    "MUEBLE_INTERIOR",
   ),
   product(
     "d3b497d5-832b-46d2-a6bf-766da1b3ad17",
     "MUSIC_BOX",
     "Music box",
     "PLACEHOLDER wooden music box.",
+    "CAJA_MUSICAL",
   ),
 ];
 const PARAMETERS = {

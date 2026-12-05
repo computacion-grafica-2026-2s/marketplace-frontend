@@ -64,6 +64,10 @@ async function confirm(user: ReturnType<typeof userEvent.setup>) {
 
 describe("preview", () => {
   it("shows the summary, price, delivery estimate with its disclaimer, expiry and the button", async () => {
+    // Fix the clock before the fixture's expiry (2026-12-03) so "Expires on" shows regardless of
+    // the real date. restoreAllMocks in afterEach undoes this.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-26T04:08:24.667895Z"));
     setup();
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
     expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");

@@ -22,19 +22,25 @@ async function registerAndLogin(page: Page, name = "Quote Tester") {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`Welcome, ${name}`) })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`Bienvenido, ${name}`) }),
+  ).toBeVisible();
 }
 /** Configures INTERIOR_STUDY with table_width 1200 and requests a quotation. */
 async function requestQuotation(page: Page, country: string) {
+  // Level 1 (home) -> category -> product.
+  await page.getByRole("link", { name: "Mueble interior" }).click();
   await page.getByRole("link", { name: "Interior study" }).click();
+  // The product page opens on the default-model summary; customise to edit parameters.
+  await page.getByRole("button", { name: "Personalizar" }).click();
   const width = page.getByLabel(/Table width/).first();
   await width.fill("1200");
-  await expect(page.getByText("The configuration is valid.")).toBeVisible();
+  await expect(page.getByText("La configuración es válida.")).toBeVisible();
   await page.getByLabel("Country code").fill(country);
   await page.getByLabel("City").fill("Bogota");
   await page.getByLabel("Postal code").fill("110111");
   await page.getByLabel("Address line").fill("1 Main St");
-  await page.getByRole("button", { name: "Request quotation" }).click();
+  await page.getByRole("button", { name: "Pedir cotización" }).click();
   // The first visit compiles the route in the dev server, so allow more time than the default.
   await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Your quotation" })).toBeVisible();
