@@ -47,7 +47,9 @@ export function CategoryGrid() {
   }
   if (state.data.length === 0) {
     return (
-      <Alert variant="info">No hay productos disponibles por ahora. Vuelve a intentarlo más tarde.</Alert>
+      <Alert variant="info">
+        No hay productos disponibles por ahora. Vuelve a intentarlo más tarde.
+      </Alert>
     );
   }
   const groups = groupByCategory(state.data);

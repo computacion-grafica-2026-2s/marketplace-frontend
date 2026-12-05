@@ -84,7 +84,9 @@ describe("rendering from definitions", () => {
   });
   it("renders a product with no parameters", () => {
     setup({}, []);
-    expect(screen.getByText("Este producto no tiene parámetros para configurar.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Este producto no tiene parámetros para configurar."),
+    ).toBeInTheDocument();
   });
 });
 describe("server validation request", () => {

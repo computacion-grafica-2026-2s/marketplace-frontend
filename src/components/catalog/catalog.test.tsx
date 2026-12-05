@@ -117,7 +117,9 @@ describe("CategoryProductList (nivel 2: productos de una categoría)", () => {
     expect(screen.getByRole("link", { name: /Todas las categorías/ })).toHaveAttribute("href", "/");
   });
   it("muestra el estado vacío cuando la categoría no tiene productos", async () => {
-    server.use(...catalogHandlers({ products: [{ ...productFixture, category: "OTRA" }] }).handlers);
+    server.use(
+      ...catalogHandlers({ products: [{ ...productFixture, category: "OTRA" }] }).handlers,
+    );
     render(<CategoryProductList slug="chasis-dron" />);
     expect(await screen.findByText("No hay productos en esta categoría.")).toBeInTheDocument();
   });

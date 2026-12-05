@@ -22,7 +22,9 @@ async function registerAndLogin(page: Page, name = "Quote Tester") {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`Bienvenido, ${name}`) })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`Bienvenido, ${name}`) }),
+  ).toBeVisible();
 }
 /** Configures INTERIOR_STUDY with table_width 1200 and requests a quotation. */
 async function requestQuotation(page: Page, country: string) {

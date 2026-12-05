@@ -68,12 +68,11 @@ export function Configurator({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const customising = mode === "custom";
-  // In summary mode nothing is entered, so every parameter keeps its API default.
-  const effectiveEntered = customising ? entered : {};
-  // Defaults for parameters the user has not touched, so parameters added later appear.
+  // Defaults for parameters the user has not touched, so parameters added later appear. In summary
+  // mode nothing is entered, so every parameter keeps its API default.
   const values = useMemo(
-    () => reconcileValues(definitions, effectiveEntered),
-    [definitions, effectiveEntered],
+    () => reconcileValues(definitions, customising ? entered : {}),
+    [definitions, customising, entered],
   );
   const configuration = useMemo(
     () => buildConfiguration(definitions, values),
@@ -173,7 +172,12 @@ export function Configurator({
   }
   const submitLabel = customising ? "Pedir cotización" : "Pedir este modelo";
   return (
-    <form className="stack" noValidate onSubmit={handleSubmit} aria-label="Configuración del producto">
+    <form
+      className="stack"
+      noValidate
+      onSubmit={handleSubmit}
+      aria-label="Configuración del producto"
+    >
       {customising ? (
         <Card title="Configuración">
           {definitions.length === 0 ? (

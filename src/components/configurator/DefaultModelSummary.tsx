@@ -5,11 +5,7 @@ import { defaultValueText } from "@/lib/catalog/defaults";
  * Read-only summary of a product's default configuration: each parameter with its default value.
  * Shown before customisation so the standard model can be requested as is.
  */
-export function DefaultModelSummary({
-  definitions,
-}: {
-  definitions: readonly ProductParameter[];
-}) {
+export function DefaultModelSummary({ definitions }: { definitions: readonly ProductParameter[] }) {
   if (definitions.length === 0) {
     return <p className="muted">Este producto no tiene opciones configurables.</p>;
   }
