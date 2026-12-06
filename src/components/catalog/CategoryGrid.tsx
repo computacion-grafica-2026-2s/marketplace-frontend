@@ -5,14 +5,24 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { listProducts } from "@/lib/api/catalog";
-import { categorySlug, groupByCategory } from "@/lib/catalog/categories";
+import { categoryImage, categorySlug, groupByCategory } from "@/lib/catalog/categories";
 import { useResource } from "@/lib/useResource";
-function CategoryCard({ label, slug, count }: { label: string; slug: string; count: number }) {
+import { ProductImage } from "./ProductImage";
+function CategoryCard({
+  code,
+  label,
+  slug,
+  count,
+}: {
+  code: string;
+  label: string;
+  slug: string;
+  count: number;
+}) {
   return (
     <li className="product-card">
-      <div className="product-image product-image-placeholder" data-testid="image-placeholder">
-        <span aria-hidden="true">{label.trim().charAt(0).toUpperCase() || "?"}</span>
-      </div>
+      {/* Shows the category image when there is one, otherwise the first letter of the label. */}
+      <ProductImage reference={categoryImage(code)} name={label} />
       <div className="product-card-body">
         <h2 className="product-card-title">
           <Link href={`/categorias/${slug}`} className="card-link">
@@ -58,6 +68,7 @@ export function CategoryGrid() {
       {groups.map((group) => (
         <CategoryCard
           key={group.key}
+          code={group.key}
           label={group.label}
           slug={categorySlug(group.key)}
           count={group.products.length}

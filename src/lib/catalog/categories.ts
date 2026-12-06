@@ -26,6 +26,20 @@ export function categoryLabel(code: string | null | undefined): string {
 /** Order in which known categories are shown. Unknown ones follow in first-seen order. */
 const CATEGORY_ORDER = ["MUEBLE_INTERIOR", "MUEBLE_EXTERIOR", "CAJA_MUSICAL", "CHASIS_DRON"];
 
+/**
+ * Image shown on a category card, by category code. Files live in `public/categorias/`.
+ * A category without an entry falls back to the letter tile. Add a code->path line here when a
+ * new image is uploaded (for example MUEBLE_INTERIOR and MUEBLE_EXTERIOR once their files exist).
+ */
+const CATEGORY_IMAGES: Record<string, string> = {
+  CAJA_MUSICAL: "/categorias/caja-musical.jpeg",
+  CHASIS_DRON: "/categorias/chasis-dron.png",
+};
+
+export function categoryImage(code: string): string | null {
+  return CATEGORY_IMAGES[code] ?? null;
+}
+
 /** URL slug for a category code: lowercase with hyphens (MUEBLE_EXTERIOR -> "mueble-exterior"). */
 export function categorySlug(code: string): string {
   return code.toLowerCase().replace(/_/g, "-");
