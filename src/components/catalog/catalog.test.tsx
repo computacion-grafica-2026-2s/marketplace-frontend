@@ -72,6 +72,10 @@ describe("CategoryGrid (nivel 1: categorías)", () => {
       "/categorias/chasis-dron",
     );
     expect(dron.getByText("2 productos")).toBeInTheDocument();
+    // Chasis dron has a mapped image; Mueble interior has none (letter placeholder).
+    expect(cards[1]!.querySelector("img")).toHaveAttribute("src", "/categorias/chasis-dron.png");
+    expect(cards[0]!.querySelector("img")).toBeNull();
+    expect(within(cards[0]!).getByTestId("image-placeholder")).toBeInTheDocument();
   });
   it("muestra el estado vacío", async () => {
     server.use(...catalogHandlers({ products: [] }).handlers);
