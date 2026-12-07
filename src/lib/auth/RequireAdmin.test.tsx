@@ -39,9 +39,9 @@ describe("RequireAdmin route guard", () => {
       </AuthProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText("Access denied")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Acceso denegado")).toBeInTheDocument());
     expect(screen.queryByText("Secret admin panel")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Administración" })).not.toBeInTheDocument();
   });
 
   it("renders admin content and shows the Admin nav link for ADMIN users", async () => {
@@ -58,6 +58,6 @@ describe("RequireAdmin route guard", () => {
     );
 
     await waitFor(() => expect(screen.getByText("Secret admin panel")).toBeInTheDocument());
-    expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
+    expect(screen.getByRole("link", { name: "Administración" })).toHaveAttribute("href", "/admin");
   });
 });

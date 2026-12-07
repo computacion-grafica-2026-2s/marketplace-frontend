@@ -6,7 +6,7 @@ export interface ConfigurationRow {
   value: string;
 }
 function displayValue(raw: unknown, definition: ProductParameter | undefined): string {
-  if (typeof raw === "boolean") return raw ? "Yes" : "No";
+  if (typeof raw === "boolean") return raw ? "Sí" : "No";
   if (raw === null || raw === undefined) return "";
   const text = typeof raw === "string" ? raw : JSON.stringify(raw);
   if (!definition) return text;

@@ -56,7 +56,7 @@ function setup({ loggedIn = true, ...options }: Setup = {}) {
   return { calls, user: userEvent.setup() };
 }
 
-const confirmButton = () => screen.findByRole("button", { name: "Confirm order" });
+const confirmButton = () => screen.findByRole("button", { name: "Confirmar pedido" });
 
 async function confirm(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await confirmButton());
@@ -64,17 +64,17 @@ async function confirm(user: ReturnType<typeof userEvent.setup>) {
 
 describe("preview", () => {
   it("shows the summary, price, delivery estimate with its disclaimer, expiry and the button", async () => {
-    // Fix the clock before the fixture's expiry (2026-12-03) so "Expires on" shows regardless of
+    // Fix the clock before the fixture's expiry (2026-12-03) so "Vence el" shows regardless of
     // the real date. restoreAllMocks in afterEach undoes this.
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-26T04:08:24.667895Z"));
     setup();
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
-    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");
-    expect(screen.getByText("December 9, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Precio total:").closest("p")).toHaveTextContent("248.60 USD");
+    expect(screen.getByText("9 de diciembre de 2026")).toBeInTheDocument();
     expect(screen.getByText(/not a carrier commitment/)).toBeInTheDocument();
-    expect(screen.getByText("Expires on")).toBeInTheDocument();
-    expect(screen.getByText(/Expires in|Expired/)).toBeInTheDocument();
+    expect(screen.getByText("Vence el")).toBeInTheDocument();
+    expect(screen.getByText(/Vence en|Vencida/)).toBeInTheDocument();
     expect(await confirmButton()).toBeEnabled();
     // Display names come from the product parameters once the session is known.
     expect(await screen.findByText("Table width")).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("preview", () => {
   it("does not POST for an anonymous visitor either, and shows the preview", async () => {
     const { calls } = setup({ loggedIn: false });
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
-    expect(screen.getByText(/You need to log in to confirm/)).toBeInTheDocument();
+    expect(screen.getByText(/Debes iniciar sesión para confirmar/)).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(calls.POST).toBe(0);
   });
@@ -101,12 +101,12 @@ describe("confirming", () => {
   it("shows the order and a link to it after one click", async () => {
     const { calls, user } = setup();
     await confirm(user);
-    expect(await screen.findByText("Your order is confirmed")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View your order" })).toHaveAttribute(
+    expect(await screen.findByText("Tu pedido está confirmado")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver tu pedido" })).toHaveAttribute(
       "href",
       `/orders/${ORDER_ID}`,
     );
-    expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Confirmado").length).toBeGreaterThan(0);
     expect(calls.POST).toBe(1);
   });
 
@@ -115,7 +115,7 @@ describe("confirming", () => {
     const button = await confirmButton();
     await user.dblClick(button);
     expect(button).toBeDisabled();
-    await screen.findByText("Your order is confirmed");
+    await screen.findByText("Tu pedido está confirmado");
     expect(calls.POST).toBe(1);
   });
 
@@ -124,7 +124,7 @@ describe("confirming", () => {
     const button = await confirmButton();
     button.click();
     button.click();
-    await screen.findByText("Your order is confirmed");
+    await screen.findByText("Tu pedido está confirmado");
     expect(calls.POST).toBe(1);
   });
 
@@ -142,9 +142,9 @@ describe("the preview says the quotation cannot be confirmed", () => {
     const { calls } = setup({
       preview: ok(previewFixture({ quotation, can_confirm: false, reason: "ALREADY_CONFIRMED" })),
     });
-    expect(await screen.findByText("This order is already confirmed")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Confirm order" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View your order" })).toHaveAttribute(
+    expect(await screen.findByText("Este pedido ya está confirmado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar pedido" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver tu pedido" })).toHaveAttribute(
       "href",
       `/orders/${ORDER_ID}`,
     );
@@ -156,7 +156,7 @@ describe("the preview says the quotation cannot be confirmed", () => {
     setup({
       preview: ok(previewFixture({ quotation, can_confirm: false, reason: "ALREADY_CONFIRMED" })),
     });
-    expect(await screen.findByRole("link", { name: "View the quotation" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Ver la cotización" })).toHaveAttribute(
       "href",
       `/quotations/${QUOTATION_ID}`,
     );
@@ -165,15 +165,15 @@ describe("the preview says the quotation cannot be confirmed", () => {
 
 describe("preview errors", () => {
   const cases: [string, Reply, string][] = [
-    ["expired", failure(410, "QUOTATION_EXPIRED"), "This quotation has expired"],
-    ["revoked", failure(410, "TOKEN_REVOKED"), "This link is no longer active"],
-    ["unknown or foreign", failure(404, "NOT_FOUND"), "This link is not valid"],
-    ["unexpected", failure(500, "INTERNAL_ERROR"), "Something went wrong"],
+    ["expired", failure(410, "QUOTATION_EXPIRED"), "Esta cotización está vencida"],
+    ["revoked", failure(410, "TOKEN_REVOKED"), "Este enlace ya no está activo"],
+    ["unknown or foreign", failure(404, "NOT_FOUND"), "Este enlace no es válido"],
+    ["unexpected", failure(500, "INTERNAL_ERROR"), "Algo salió mal"],
   ];
   it.each(cases)("%s", async (_name, preview, title) => {
     setup({ preview });
     expect(await screen.findByText(title)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Confirm order" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar pedido" })).not.toBeInTheDocument();
     // No technical text from the API is shown.
     expect(screen.queryByText(/Technical message/)).not.toBeInTheDocument();
   });
@@ -181,7 +181,7 @@ describe("preview errors", () => {
   it("404 uses the generic copy that does not say which case it is", async () => {
     setup({ preview: failure(404, "NOT_FOUND") });
     expect(
-      await screen.findByText(/This link is not valid or it belongs to another account/),
+      await screen.findByText(/Este enlace no es válido o pertenece a otra cuenta/),
     ).toBeInTheDocument();
   });
 
@@ -189,15 +189,15 @@ describe("preview errors", () => {
     const { calls, user } = setup({
       preview: failure(429, "RATE_LIMITED", { "Retry-After": "42" }),
     });
-    expect(await screen.findByText("Try again in 42 seconds.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Inténtalo de nuevo en 42 segundos.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(calls.GET).toBe(2));
   });
 
   it("a network error offers a retry", async () => {
     const { calls, user } = setup({ preview: { kind: "network" } });
-    expect(await screen.findByText("We could not reach the server")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No pudimos conectar con el servidor")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(calls.GET).toBe(2));
   });
 });
@@ -207,18 +207,18 @@ describe("confirm errors", () => {
     [
       "insufficient stock",
       failure(409, "INSUFFICIENT_STOCK", undefined, [{ field: "WOOD_CHAIR", issue: "short" }]),
-      "We do not have enough materials right now",
+      "No tenemos materiales suficientes en este momento",
     ],
-    ["invalid status", failure(409, "INVALID_STATUS"), "This quotation cannot be confirmed"],
-    ["expired", failure(410, "QUOTATION_EXPIRED"), "This quotation has expired"],
-    ["revoked", failure(410, "TOKEN_REVOKED"), "This link is no longer active"],
-    ["not found or another account", failure(404, "NOT_FOUND"), "This link is not valid"],
+    ["invalid status", failure(409, "INVALID_STATUS"), "Esta cotización no se puede confirmar"],
+    ["expired", failure(410, "QUOTATION_EXPIRED"), "Esta cotización está vencida"],
+    ["revoked", failure(410, "TOKEN_REVOKED"), "Este enlace ya no está activo"],
+    ["not found or another account", failure(404, "NOT_FOUND"), "Este enlace no es válido"],
   ];
   it.each(finalCases)("%s ends the flow with friendly copy", async (_name, confirmReply, title) => {
     const { user } = setup({ confirm: confirmReply });
     await confirm(user);
     expect(await screen.findByText(title)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Confirm order" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar pedido" })).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Technical message|WOOD_CHAIR|INSUFFICIENT_STOCK/),
     ).not.toBeInTheDocument();
@@ -227,8 +227,8 @@ describe("confirm errors", () => {
   it("insufficient stock says nothing was reserved and links to the product page", async () => {
     const { user } = setup({ confirm: failure(409, "INSUFFICIENT_STOCK") });
     await confirm(user);
-    expect(await screen.findByText(/nothing was reserved/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Request a new quotation" })).toHaveAttribute(
+    expect(await screen.findByText(/no se reservó ni se cobró nada/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Solicitar una nueva cotización" })).toHaveAttribute(
       "href",
       `/products/${PRODUCT_ID}`,
     );
@@ -239,7 +239,7 @@ describe("confirm errors", () => {
       confirm: failure(429, "RATE_LIMITED", { "Retry-After": "30" }),
     });
     await confirm(user);
-    expect(await screen.findByText("Try again in 30 seconds.")).toBeInTheDocument();
+    expect(await screen.findByText("Inténtalo de nuevo en 30 segundos.")).toBeInTheDocument();
     await confirm(user);
     await waitFor(() => expect(calls.POST).toBe(2));
   });
@@ -247,7 +247,7 @@ describe("confirm errors", () => {
   it("a network error keeps the button so the customer can retry", async () => {
     const { calls, user } = setup({ confirm: { kind: "network" } });
     await confirm(user);
-    expect(await screen.findByText("We could not reach the server")).toBeInTheDocument();
+    expect(await screen.findByText("No pudimos conectar con el servidor")).toBeInTheDocument();
     await confirm(user);
     await waitFor(() => expect(calls.POST).toBe(2));
   });
@@ -255,15 +255,15 @@ describe("confirm errors", () => {
   it("an unknown error code gets the safe fallback", async () => {
     const { user } = setup({ confirm: failure(409, "SOMETHING_NEW") });
     await confirm(user);
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(await screen.findByText("Algo salió mal")).toBeInTheDocument();
     expect(screen.queryByText(/SOMETHING_NEW|Technical message/)).not.toBeInTheDocument();
   });
 
   it("a rejected session (401) asks the customer to log in", async () => {
     const { user } = setup({ confirm: failure(401, "UNAUTHENTICATED") });
     await confirm(user);
-    expect(await screen.findByText("Please log in to confirm")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+    expect(await screen.findByText("Inicia sesión para confirmar")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute(
       "href",
       `/login?next=${encodeURIComponent(`/confirm/${TOKEN}`)}`,
     );
@@ -272,8 +272,8 @@ describe("confirm errors", () => {
   it("shows the order of a repeated confirmation (idempotent 200)", async () => {
     const { user } = setup({ confirm: ok(orderFixture({ status: "IN_PRODUCTION" })) });
     await confirm(user);
-    expect(await screen.findByText("Your order is confirmed")).toBeInTheDocument();
-    expect(screen.getAllByText("In production").length).toBeGreaterThan(0);
+    expect(await screen.findByText("Tu pedido está confirmado")).toBeInTheDocument();
+    expect(screen.getAllByText("En producción").length).toBeGreaterThan(0);
   });
 });
 

@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <AuthProvider>
           <a href="#main" className="skip-link">
-            Skip to content
+            Saltar al contenido
           </a>
           <Header />
           <main id="main" className="container main">

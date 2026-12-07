@@ -49,7 +49,7 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="/" className="brand" aria-label="Go to catalog">
+        <Link href="/" className="brand" aria-label="Ir al catálogo">
           <svg
             className="brand-mark"
             viewBox="0 0 40 40"
@@ -75,25 +75,25 @@ export function Header() {
             />
           </svg>
         </Link>
-        <nav aria-label="Main" className="nav">
+        <nav aria-label="Principal" className="nav">
           {status === "authenticated" ? (
             <>
               <NavLink href="/" icon="home">
-                Home
+                Inicio
               </NavLink>
               <NavLink href="/quotations" icon="quote">
-                My quotations
+                Mis cotizaciones
               </NavLink>
               <NavLink href="/orders" icon="orders">
-                My orders
+                Mis pedidos
               </NavLink>
               {user?.role === "ADMIN" ? (
                 <NavLink href="/admin" icon="admin">
-                  Admin
+                  Administración
                 </NavLink>
               ) : null}
               <NavLink href="/account" icon="account">
-                Account
+                Cuenta
               </NavLink>
               <span className="nav-user" title={user?.email}>
                 <span className="user-avatar" aria-hidden="true">
@@ -108,16 +108,16 @@ export function Header() {
                 className="header-button"
               >
                 <Icon name="logout" size={17} />
-                Log out
+                Cerrar sesión
               </Button>
             </>
           ) : status === "anonymous" ? (
             <>
               <NavLink href="/login" icon="account">
-                Log in
+                Iniciar sesión
               </NavLink>
               <NavLink href="/register" icon="box">
-                Register
+                Registrarse
               </NavLink>
             </>
           ) : null}
@@ -134,8 +134,8 @@ export function Header() {
       </div>
       {logoutError && status === "authenticated" ? (
         <div className="container header-alert">
-          <Alert variant="error" title="You are still logged in">
-            <p>The server could not end your session. Check your connection and try again.</p>
+          <Alert variant="error" title="Tu sesión sigue abierta">
+            <p>El servidor no pudo cerrar tu sesión. Revisa tu conexión e inténtalo de nuevo.</p>
           </Alert>
         </div>
       ) : null}

@@ -48,13 +48,13 @@ describe("rendering from definitions", () => {
     expect(width).toHaveAttribute("min", "800");
     expect(width).toHaveAttribute("max", "2000");
     expect(width).toHaveAttribute("step", "10");
-    expect(width).toHaveAccessibleDescription("800 to 2,000 mm, step 10 mm");
+    expect(width).toHaveAccessibleDescription("800 a 2,000 mm, paso 10 mm");
     expect(screen.getByLabelText("Load (kg)")).toHaveAttribute("step", "12.5");
     expect(screen.getByLabelText("Load (kg)")).toHaveValue(37.5);
     expect(screen.getByLabelText("Number of legs")).toHaveValue(4);
     expect(screen.getByLabelText("Wood finish")).toHaveValue("oak");
     expect(screen.getByRole("switch", { name: "Drawer" })).not.toBeChecked();
-    expect(screen.getByLabelText("Width slider")).toHaveAttribute("type", "range");
+    expect(screen.getByLabelText("Control deslizante de Width")).toHaveAttribute("type", "range");
     // Display order: width, load, legs, finish, drawer.
     const order = Array.from(
       document.querySelectorAll("form input[id*='-param-'], form select[id*='-param-']"),
@@ -176,7 +176,7 @@ describe("per-parameter server errors are shown inline", () => {
   it("uses the code's text when the server sends no message", async () => {
     setup({ validate: () => invalid({ parameter: "width", code: "NOT_IN_STEP", message: "" }) });
     expect(
-      await screen.findByText("This value does not match the allowed increment."),
+      await screen.findByText("Este valor no coincide con el incremento permitido."),
     ).toBeVisible();
   });
   it("lists UNKNOWN_PARAMETER errors, which belong to no rendered input", async () => {
@@ -211,11 +211,11 @@ describe("client-side mirror gives immediate feedback", () => {
     return control;
   }
   it.each([
-    ["Width (mm)", "", "This field is required."],
-    ["Width (mm)", "790", "Enter a value from 800 to 2,000 mm."],
-    ["Width (mm)", "1205", "Use steps of 10 mm from 800."],
-    ["Number of legs", "5", "Use steps of 2 from 2."],
-    ["Width (mm)", "1e3", "Enter a number, for example 12.5."],
+    ["Width (mm)", "", "Este campo es obligatorio."],
+    ["Width (mm)", "790", "Ingresa un valor de 800 a 2,000 mm."],
+    ["Width (mm)", "1205", "Usa incrementos de 10 mm desde 800."],
+    ["Number of legs", "5", "Usa incrementos de 2 desde 2."],
+    ["Width (mm)", "1e3", "Ingresa un número, por ejemplo 12.5."],
   ])("%s = %j shows %j", async (label, value, message) => {
     const control = await typeInto(label, value);
     expect(control).toHaveAccessibleDescription(expect.stringContaining(message));
@@ -229,7 +229,7 @@ describe("client-side mirror gives immediate feedback", () => {
     );
     await replaceValue(user, screen.getByLabelText("Number of legs"), "4.5");
     expect(screen.getByLabelText("Number of legs")).toHaveAccessibleDescription(
-      expect.stringContaining("Enter a whole number."),
+      expect.stringContaining("Ingresa un número entero."),
     );
   });
   it("keeps the submit button disabled while the server has not confirmed", async () => {
@@ -294,19 +294,19 @@ describe("submit gating", () => {
 });
 describe("destination and request quotation", () => {
   async function fillDestination(user: ReturnType<typeof userEvent.setup>) {
-    await user.type(screen.getByLabelText("Country code"), "us");
-    await user.type(screen.getByLabelText("City"), " Austin ");
-    await user.type(screen.getByLabelText("Postal code"), "73301");
-    await user.type(screen.getByLabelText("Address line"), "1 Main St");
+    await user.type(screen.getByLabelText("Código de país"), "us");
+    await user.type(screen.getByLabelText("Ciudad"), " Austin ");
+    await user.type(screen.getByLabelText("Código postal"), "73301");
+    await user.type(screen.getByLabelText("Dirección"), "1 Main St");
   }
   it("limits lengths with the OpenAPI Destination values", () => {
     setup();
-    expect(screen.getByLabelText("Country code")).toHaveAttribute("maxlength", "2");
-    expect(screen.getByLabelText("City")).toHaveAttribute("maxlength", "120");
-    expect(screen.getByLabelText("Postal code")).toHaveAttribute("maxlength", "20");
-    expect(screen.getByLabelText("Address line")).toHaveAttribute("maxlength", "200");
-    expect(screen.getByLabelText("Region (optional)")).not.toBeRequired();
-    expect(screen.getByLabelText("Region (optional)")).toHaveAttribute("maxlength", "20");
+    expect(screen.getByLabelText("Código de país")).toHaveAttribute("maxlength", "2");
+    expect(screen.getByLabelText("Ciudad")).toHaveAttribute("maxlength", "120");
+    expect(screen.getByLabelText("Código postal")).toHaveAttribute("maxlength", "20");
+    expect(screen.getByLabelText("Dirección")).toHaveAttribute("maxlength", "200");
+    expect(screen.getByLabelText("Región (opcional)")).not.toBeRequired();
+    expect(screen.getByLabelText("Región (opcional)")).toHaveAttribute("maxlength", "20");
   });
   it("posts the quotation with string numbers and navigates to the progress page", async () => {
     const { mock, user } = setup({
@@ -318,7 +318,7 @@ describe("destination and request quotation", () => {
     });
     await waitFor(() => expect(submit()).toBeEnabled());
     await fillDestination(user);
-    expect(screen.getByLabelText("Country code")).toHaveValue("US");
+    expect(screen.getByLabelText("Código de país")).toHaveValue("US");
     await user.click(submit());
     await waitFor(() =>
       expect(nav.push).toHaveBeenCalledWith(
@@ -344,7 +344,7 @@ describe("destination and request quotation", () => {
     const { mock, user } = setup();
     await waitFor(() => expect(submit()).toBeEnabled());
     await fillDestination(user);
-    await user.type(screen.getByLabelText("Region (optional)"), "TX");
+    await user.type(screen.getByLabelText("Región (opcional)"), "TX");
     await user.click(submit());
     await waitFor(() => expect(mock.quotationBodies).toHaveLength(1));
     expect(mock.quotationBodies[0]).toMatchObject({ destination: { region_code: "TX" } });
@@ -391,20 +391,20 @@ describe("destination and request quotation", () => {
     const { mock, user } = setup();
     await waitFor(() => expect(submit()).toBeEnabled());
     await user.click(submit());
-    expect(await screen.findByText("City is required.")).toBeInTheDocument();
-    expect(screen.getByLabelText("City")).toHaveAccessibleDescription(
-      expect.stringContaining("City is required."),
+    expect(await screen.findByText("La ciudad es obligatoria.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ciudad")).toHaveAccessibleDescription(
+      expect.stringContaining("La ciudad es obligatoria."),
     );
-    expect(screen.getByLabelText("Country code")).toHaveFocus();
+    expect(screen.getByLabelText("Código de país")).toHaveFocus();
     expect(mock.quotationBodies).toHaveLength(0);
     expect(nav.push).not.toHaveBeenCalled();
   });
   it("shows an invalid country code after leaving the field", async () => {
     const { user } = setup();
-    await user.type(screen.getByLabelText("Country code"), "U");
+    await user.type(screen.getByLabelText("Código de país"), "U");
     await user.tab();
-    expect(screen.getByLabelText("Country code")).toHaveAccessibleDescription(
-      expect.stringContaining("Use two uppercase letters"),
+    expect(screen.getByLabelText("Código de país")).toHaveAccessibleDescription(
+      expect.stringContaining("Usa dos letras mayúsculas"),
     );
   });
   it("shows the API error and stays on the page when the request fails", async () => {

@@ -20,17 +20,17 @@ export function newUser(prefix: string, name = "Order Tester"): TestUser {
 
 /**
  * The total price paragraph. Its accessible text starts with a visually hidden
- * "Total price: " prefix, so assertions include it, for example "Total price: 248.60 USD".
+ * "Total price: " prefix, so assertions include it, for example "Precio total: 248.60 USD".
  */
 export const totalPrice = (page: Page) => page.locator("p.total-price");
 
 /** Registers through the UI and logs in. */
 export async function registerAndLogin(page: Page, user: TestUser) {
   await page.goto("/register");
-  await page.getByLabel("Name").fill(user.name);
-  await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
-  await page.getByRole("button", { name: "Register" }).click();
+  await page.getByLabel("Nombre").fill(user.name);
+  await page.getByLabel("Correo electrónico").fill(user.email);
+  await page.getByLabel("Contraseña").fill(user.password);
+  await page.getByRole("button", { name: "Registrarse" }).click();
   await expect(page).toHaveURL(/\/login\?registered=1/);
   await login(page, user);
   await expect(
@@ -39,9 +39,9 @@ export async function registerAndLogin(page: Page, user: TestUser) {
 }
 
 export async function login(page: Page, user: TestUser) {
-  await page.getByLabel("Email").fill(user.email);
-  await page.getByLabel("Password").fill(user.password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Correo electrónico").fill(user.email);
+  await page.getByLabel("Contraseña").fill(user.password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
 }
 
 /** Navigates category -> product, customises INTERIOR_STUDY to table_width 1200 and requests a quotation. */
@@ -56,10 +56,10 @@ export async function requestQuotation(page: Page, country: string) {
     .first()
     .fill("1200");
   await expect(page.getByText("La configuración es válida.")).toBeVisible();
-  await page.getByLabel("Country code").fill(country);
-  await page.getByLabel("City").fill("Bogota");
-  await page.getByLabel("Postal code").fill("110111");
-  await page.getByLabel("Address line").fill("1 Main St");
+  await page.getByLabel("Código de país").fill(country);
+  await page.getByLabel("Ciudad").fill("Bogota");
+  await page.getByLabel("Código postal").fill("110111");
+  await page.getByLabel("Dirección").fill("1 Main St");
   await page.getByRole("button", { name: "Pedir cotización" }).click();
   await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
 }

@@ -73,12 +73,12 @@ describe("MaterialPricesPanel (append-only price form)", () => {
     render(<MaterialPricesPanel material={SAMPLE_MATERIAL} onChanged={onChanged} />);
 
     await waitFor(() => expect(screen.getByText(/\$2\.50|USD 2\.50|2\.50/)).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: /Edit/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Editar/i })).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/New unit price/i), "4.75");
-    await user.click(screen.getByRole("button", { name: "Add new price" }));
+    await user.type(screen.getByLabelText(/Nuevo precio unitario/i), "4.75");
+    await user.click(screen.getByRole("button", { name: "Agregar nuevo precio" }));
 
-    await waitFor(() => expect(screen.getByText("Price recorded")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Precio registrado")).toBeInTheDocument());
     expect(postedBody).toEqual({
       material_id: SAMPLE_MATERIAL.id,
       unit_price: "4.75",
@@ -118,14 +118,14 @@ describe("InventoryAdjustForm (inventory floor error)", () => {
     const user = userEvent.setup();
     render(<InventoryAdjustForm material={SAMPLE_MATERIAL} onAdjusted={vi.fn()} />);
 
-    expect(screen.getByText(/Reserved floor:/)).toBeInTheDocument();
+    expect(screen.getByText(/Mínimo reservado:/)).toBeInTheDocument();
     expect(screen.getByText("5.0000")).toBeInTheDocument();
 
-    const qtyInput = screen.getByLabelText(/New on-hand quantity/i);
+    const qtyInput = screen.getByLabelText(/Nueva cantidad en existencia/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, "3");
-    await user.type(screen.getByLabelText(/Reason/i), "Cycle count");
-    await user.click(screen.getByRole("button", { name: "Save inventory" }));
+    await user.type(screen.getByLabelText(/Motivo/i), "Cycle count");
+    await user.click(screen.getByRole("button", { name: "Guardar inventario" }));
 
     await waitFor(() =>
       expect(

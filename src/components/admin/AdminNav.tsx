@@ -6,19 +6,19 @@ import type { IconName } from "@/components/ui/Icon";
 import { Icon } from "@/components/ui/Icon";
 
 const ITEMS: ReadonlyArray<{ href: string; label: string; icon: IconName }> = [
-  { href: "/admin", label: "Overview", icon: "grid" },
-  { href: "/admin/materials", label: "Materials & stock", icon: "box" },
-  { href: "/admin/pricing", label: "Rates & pricing", icon: "quote" },
-  { href: "/admin/products", label: "Products", icon: "orders" },
-  { href: "/admin/quotations", label: "Quotations", icon: "quote" },
-  { href: "/admin/orders", label: "Orders", icon: "orders" },
-  { href: "/admin/operations", label: "Jobs & audit", icon: "settings" },
+  { href: "/admin", label: "Resumen", icon: "grid" },
+  { href: "/admin/materials", label: "Materiales e inventario", icon: "box" },
+  { href: "/admin/pricing", label: "Tarifas y precios", icon: "quote" },
+  { href: "/admin/products", label: "Productos", icon: "orders" },
+  { href: "/admin/quotations", label: "Cotizaciones", icon: "quote" },
+  { href: "/admin/orders", label: "Pedidos", icon: "orders" },
+  { href: "/admin/operations", label: "Trabajos y auditoría", icon: "settings" },
 ];
 
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin sections" className="admin-nav">
+    <nav aria-label="Secciones de administración" className="admin-nav">
       {ITEMS.map((item) => {
         const active =
           item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);

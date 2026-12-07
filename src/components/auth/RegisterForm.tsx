@@ -29,7 +29,7 @@ export function RegisterForm() {
     event.preventDefault();
     setError(null);
     if (password.length < PASSWORD_MIN) {
-      setPasswordError(`Use at least ${PASSWORD_MIN} characters.`);
+      setPasswordError(`Usa al menos ${PASSWORD_MIN} caracteres.`);
       return;
     }
     setPasswordError(undefined);
@@ -45,11 +45,11 @@ export function RegisterForm() {
 
   return (
     <Card className="auth-card">
-      <h1>Create your account</h1>
+      <h1>Crea tu cuenta</h1>
       <form onSubmit={onSubmit} className="stack">
         {error ? <ErrorAlert error={error} /> : null}
         <Input
-          label="Name"
+          label="Nombre"
           name="name"
           autoComplete="name"
           required
@@ -58,7 +58,7 @@ export function RegisterForm() {
           onChange={(e) => setName(e.target.value)}
         />
         <Input
-          label="Email"
+          label="Correo electrónico"
           type="email"
           name="email"
           autoComplete="email"
@@ -67,23 +67,23 @@ export function RegisterForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
         <Input
-          label="Password"
+          label="Contraseña"
           type="password"
           name="password"
           autoComplete="new-password"
           required
           maxLength={PASSWORD_MAX}
-          hint={`At least ${PASSWORD_MIN} characters.`}
+          hint={`Al menos ${PASSWORD_MIN} caracteres.`}
           error={passwordError}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
         <Button type="submit" loading={submitting}>
-          Register
+          Registrarse
         </Button>
       </form>
       <p className="muted">
-        Already registered? <Link href="/login">Log in</Link>
+        ¿Ya tienes cuenta? <Link href="/login">Inicia sesión</Link>
       </p>
     </Card>
   );

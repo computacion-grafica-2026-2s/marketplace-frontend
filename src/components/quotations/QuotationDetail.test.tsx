@@ -25,8 +25,8 @@ function card(title: string) {
 describe("a calculated quotation", () => {
   it("shows product, configuration with display names, price, breakdown and durations", async () => {
     await renderDetail();
-    expect(screen.getByText("Sent")).toBeInTheDocument();
-    const config = card("Configuration");
+    expect(screen.getByText("Enviada")).toBeInTheDocument();
+    const config = card("Configuración");
     expect(within(config).getByText("Table width")).toBeInTheDocument();
     expect(within(config).getByText("1,200 mm")).toBeInTheDocument();
     expect(within(config).getByText("Wood finish")).toBeInTheDocument();
@@ -38,24 +38,26 @@ describe("a calculated quotation", () => {
       .getAllByRole("term")
       .map((t) => t.textContent);
     expect(labels).toEqual(["Table width", "Wood finish", "Drawer"]);
-    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");
-    const rows = within(screen.getByRole("table", { name: "Price breakdown" })).getAllByRole("row");
+    expect(screen.getByText("Precio total:").closest("p")).toHaveTextContent("248.60 USD");
+    const rows = within(screen.getByRole("table", { name: "Desglose del precio" })).getAllByRole(
+      "row",
+    );
     // Header plus the eight lines as returned, zero lines included.
     expect(rows).toHaveLength(9);
     expect(rows[1]).toHaveTextContent("Materials43.60 USD");
     expect(rows[6]).toHaveTextContent("Overhead0.00 USD");
     expect(rows[8]).toHaveTextContent("Tax0.00 USD");
-    const stages = card("Delivery estimate");
-    expect(within(stages).getByText("Procurement").nextSibling).toHaveTextContent("0 working days");
-    expect(within(stages).getByText("Fabrication").nextSibling).toHaveTextContent("5 working days");
-    expect(within(stages).getByText("Assembly").nextSibling).toHaveTextContent("1 working day");
-    expect(within(stages).getByText("Packaging").nextSibling).toHaveTextContent("1 working day");
-    expect(within(stages).getByText("Transportation").nextSibling).toHaveTextContent(
-      "3 working days",
+    const stages = card("Estimación de entrega");
+    expect(within(stages).getByText("Abastecimiento").nextSibling).toHaveTextContent(
+      "0 días hábiles",
     );
-    expect(within(stages).getByText("Total").nextSibling).toHaveTextContent("10 working days");
-    expect(within(stages).getByText("December 9, 2026")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "View your order" })).not.toBeInTheDocument();
+    expect(within(stages).getByText("Fabricación").nextSibling).toHaveTextContent("5 días hábiles");
+    expect(within(stages).getByText("Ensamble").nextSibling).toHaveTextContent("1 día hábil");
+    expect(within(stages).getByText("Empaque").nextSibling).toHaveTextContent("1 día hábil");
+    expect(within(stages).getByText("Transporte").nextSibling).toHaveTextContent("3 días hábiles");
+    expect(within(stages).getByText("Total").nextSibling).toHaveTextContent("10 días hábiles");
+    expect(within(stages).getByText("9 de diciembre de 2026")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Ver tu pedido" })).not.toBeInTheDocument();
   });
   it("shows the disclaimer text exactly as the API sent it", async () => {
     const text = "Custom disclaimer from the API (not the default one). Dates may move.";
@@ -65,7 +67,7 @@ describe("a calculated quotation", () => {
   });
   it("falls back to raw parameter names and values when definitions cannot be loaded", async () => {
     await renderDetail({}, null);
-    const config = card("Configuration");
+    const config = card("Configuración");
     const labels = within(config)
       .getAllByRole("term")
       .map((t) => t.textContent);
@@ -77,11 +79,11 @@ describe("a calculated quotation", () => {
   });
   it("links to the order when order_id is present", async () => {
     await renderDetail({ order_id: "9d0f8a3c-1111-4222-8333-444455556666", status: "ACCEPTED" });
-    expect(screen.getByRole("link", { name: "View your order" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Ver tu pedido" })).toHaveAttribute(
       "href",
       "/orders/9d0f8a3c-1111-4222-8333-444455556666",
     );
-    expect(screen.getByText("Accepted", { selector: ".badge" })).toBeInTheDocument();
+    expect(screen.getByText("Aceptada", { selector: ".badge" })).toBeInTheDocument();
   });
 });
 describe("numbers are displayed as returned and never recomputed", () => {
@@ -107,26 +109,26 @@ describe("numbers are displayed as returned and never recomputed", () => {
       },
       estimated_delivery_date: "2026-01-01",
     });
-    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("0.30 USD");
-    const table = screen.getByRole("table", { name: "Price breakdown" });
+    expect(screen.getByText("Precio total:").closest("p")).toHaveTextContent("0.30 USD");
+    const table = screen.getByRole("table", { name: "Desglose del precio" });
     expect(within(table).getByText("9,007,199,254,740,993.10 USD")).toBeInTheDocument();
     expect(within(table).getByText("1,234,567,890,123,456,789.12345 USD")).toBeInTheDocument();
     expect(within(table).getByText("0.10 USD")).toBeInTheDocument();
     expect(within(table).getByText("0.20 USD")).toBeInTheDocument();
-    const stages = card("Delivery estimate");
-    expect(within(stages).getByText("Procurement").nextSibling).toHaveTextContent(
-      "0.1 working days",
+    const stages = card("Estimación de entrega");
+    expect(within(stages).getByText("Abastecimiento").nextSibling).toHaveTextContent(
+      "0.1 días hábiles",
     );
     expect(within(stages).getByText("Total").nextSibling).toHaveTextContent(
-      "0.30000000000000004 working days",
+      "0.30000000000000004 días hábiles",
     );
     // The date is the API's date, not shifted by the time zone of the browser.
-    expect(within(stages).getByText("January 1, 2026")).toBeInTheDocument();
+    expect(within(stages).getByText("1 de enero de 2026")).toBeInTheDocument();
     expect(screen.queryByText(/NaN|Infinity/)).not.toBeInTheDocument();
   });
   it("formats a plain date without changing the day, whatever the time zone", () => {
-    expect(formatDateOnly("2026-01-01", "en-US")).toBe("January 1, 2026");
-    expect(formatDateOnly("2026-12-31", "en-US")).toBe("December 31, 2026");
+    expect(formatDateOnly("2026-01-01")).toBe("1 de enero de 2026");
+    expect(formatDateOnly("2026-12-31")).toBe("31 de diciembre de 2026");
     expect(formatDateOnly("not a date", "en-US")).toBe("not a date");
   });
 });
@@ -140,14 +142,14 @@ describe("estimate unavailable", () => {
       total_price: null,
       price_breakdown: [],
     });
-    const estimate = card("Delivery estimate");
-    expect(within(estimate).getByText("Estimate unavailable")).toBeInTheDocument();
-    expect(within(estimate).queryByText(/Estimated delivery/)).not.toBeInTheDocument();
-    expect(within(estimate).queryByLabelText("Working days per stage")).not.toBeInTheDocument();
+    const estimate = card("Estimación de entrega");
+    expect(within(estimate).getByText("Estimación no disponible")).toBeInTheDocument();
+    expect(within(estimate).queryByText(/Entrega estimada/)).not.toBeInTheDocument();
+    expect(within(estimate).queryByLabelText("Días hábiles por etapa")).not.toBeInTheDocument();
     expect(within(estimate).getByText(/not a carrier commitment/)).toBeInTheDocument();
-    expect(screen.getByText("The price is not available yet.")).toBeInTheDocument();
+    expect(screen.getByText("El precio aún no está disponible.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByText("We are reviewing your request")).toBeInTheDocument();
+    expect(screen.getByText("Estamos revisando tu solicitud")).toBeInTheDocument();
   });
   it("says the estimate is not ready while it is pending", async () => {
     await renderDetail({
@@ -158,9 +160,9 @@ describe("estimate unavailable", () => {
       total_price: null,
       price_breakdown: [],
     });
-    expect(screen.getByText("The estimate is not ready yet.")).toBeInTheDocument();
-    expect(screen.queryByText("Estimate unavailable")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "See the progress" })).toHaveAttribute(
+    expect(screen.getByText("La estimación aún no está lista.")).toBeInTheDocument();
+    expect(screen.queryByText("Estimación no disponible")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver el progreso" })).toHaveAttribute(
       "href",
       `/quotations/${QUOTATION_ID}/progress`,
     );
@@ -171,44 +173,44 @@ describe("expiration", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-26T04:08:24.667895Z"));
     await renderDetail();
-    const validity = card("Validity");
-    expect(within(validity).getByText("Expires on")).toBeInTheDocument();
+    const validity = card("Vigencia");
+    expect(within(validity).getByText("Vence el")).toBeInTheDocument();
     // Date, time and a zone name such as UTC, GMT+1 or EST.
     expect(
-      within(validity).getByText(/December \d+, 2026 at \d+:\d{2}\s?[AP]M [A-Z+\-0-9:]+/),
+      within(validity).getByText(/\d+ de diciembre de 2026(,| a las) \d+:\d{2}\s?[A-Z+\-0-9:]+/),
     ).toBeInTheDocument();
-    expect(within(validity).getByText("Expires in 7 days 0 hours")).toBeInTheDocument();
-    expect(within(validity).queryByText("Expired")).not.toBeInTheDocument();
+    expect(within(validity).getByText("Vence en 7 días 0 horas")).toBeInTheDocument();
+    expect(within(validity).queryByText("Vencida")).not.toBeInTheDocument();
   });
   it("shows the Expired badge for an EXPIRED quotation", async () => {
     await renderDetail({ status: "EXPIRED" });
-    const validity = card("Validity");
-    expect(within(validity).getByText("Expired on")).toBeInTheDocument();
-    expect(within(validity).getByText("Expired")).toBeInTheDocument();
-    expect(within(validity).queryByText(/Expires in/)).not.toBeInTheDocument();
-    expect(screen.getByText("Expired", { selector: ".detail-header .badge" })).toBeInTheDocument();
+    const validity = card("Vigencia");
+    expect(within(validity).getByText("Venció el")).toBeInTheDocument();
+    expect(within(validity).getByText("Vencida")).toBeInTheDocument();
+    expect(within(validity).queryByText(/Vence en/)).not.toBeInTheDocument();
+    expect(screen.getByText("Vencida", { selector: ".detail-header .badge" })).toBeInTheDocument();
   });
   it("shows the Expired badge when the expiry time has passed on the browser clock", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-03T04:08:24.667895Z"));
     await renderDetail({ status: "SENT" });
-    const validity = card("Validity");
-    expect(within(validity).getByText("Expired")).toBeInTheDocument();
-    expect(within(validity).queryByText(/Expires in/)).not.toBeInTheDocument();
+    const validity = card("Vigencia");
+    expect(within(validity).getByText("Vencida")).toBeInTheDocument();
+    expect(within(validity).queryByText(/Vence en/)).not.toBeInTheDocument();
   });
   it("shows the countdown in smaller units close to the expiry", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-03T01:00:00Z"));
     await renderDetail();
-    expect(within(card("Validity")).getByText("Expires in 3 hours 8 minutes")).toBeInTheDocument();
+    expect(within(card("Vigencia")).getByText("Vence en 3 horas 8 minutos")).toBeInTheDocument();
   });
   it("does not show a countdown or an expired badge for an accepted quotation", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2027-06-01T00:00:00Z"));
     await renderDetail({ status: "ACCEPTED" });
-    const validity = card("Validity");
-    expect(within(validity).queryByText("Expired")).not.toBeInTheDocument();
-    expect(within(validity).getByText("Accepted")).toBeInTheDocument();
+    const validity = card("Vigencia");
+    expect(within(validity).queryByText("Vencida")).not.toBeInTheDocument();
+    expect(within(validity).getByText("Aceptada")).toBeInTheDocument();
   });
 });
 describe("load errors", () => {
@@ -216,8 +218,8 @@ describe("load errors", () => {
     const { handlers } = quotationHandlers({});
     server.use(...handlers);
     render(<QuotationDetail id="00000000-0000-4000-8000-000000000000" />);
-    expect(await screen.findByText("Quotation not found")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "My quotations" })).toHaveAttribute(
+    expect(await screen.findByText("Cotización no encontrada")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mis cotizaciones" })).toHaveAttribute(
       "href",
       "/quotations",
     );

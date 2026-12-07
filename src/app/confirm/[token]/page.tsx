@@ -4,7 +4,7 @@ import { ConfirmOrder } from "@/components/confirmation/ConfirmOrder";
 // The URL holds the confirmation token: it must not leak through the Referer header, be indexed,
 // or end up in the document title (the title is fixed and never contains the token).
 export const metadata: Metadata = {
-  title: "Confirm your order",
+  title: "Confirmar pedido",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

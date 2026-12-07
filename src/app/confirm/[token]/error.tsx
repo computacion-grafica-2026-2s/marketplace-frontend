@@ -11,16 +11,17 @@ import { Button } from "@/components/ui/Button";
 export default function ConfirmError({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className="stack">
-      <Alert variant="error" title="Something went wrong">
-        We could not show this page. Your order has not been placed unless you saw a confirmation.
+      <Alert variant="error" title="Algo salió mal">
+        No pudimos mostrar esta página. Tu pedido no se ha realizado a menos que hayas visto una
+        confirmación.
       </Alert>
       <div>
         <Button variant="secondary" onClick={reset}>
-          Try again
+          Reintentar
         </Button>
       </div>
       <p>
-        <Link href="/orders">My orders</Link>
+        <Link href="/orders">Mis pedidos</Link>
       </p>
     </div>
   );

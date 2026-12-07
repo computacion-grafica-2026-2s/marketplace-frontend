@@ -30,11 +30,11 @@ export function DestinationForm({
   });
   return (
     <fieldset className="fieldset">
-      <legend className="fieldset-legend">Destination</legend>
+      <legend className="fieldset-legend">Destino</legend>
       <div className="form-grid">
         <Input
-          label="Country code"
-          hint="Two letters, for example US."
+          label="Código de país"
+          hint="Dos letras, por ejemplo US."
           autoComplete="country"
           maxLength={2}
           required
@@ -42,21 +42,21 @@ export function DestinationForm({
           onChange={(event) => onChange("country_code", event.target.value.toUpperCase())}
         />
         <Input
-          label="Region (optional)"
-          hint="Region or state code, for example TX."
+          label="Región (opcional)"
+          hint="Código de región o estado, por ejemplo TX."
           autoComplete="address-level1"
           maxLength={DESTINATION_LIMITS.region_code}
           {...common("region_code")}
         />
         <Input
-          label="City"
+          label="Ciudad"
           autoComplete="address-level2"
           maxLength={DESTINATION_LIMITS.city}
           required
           {...common("city")}
         />
         <Input
-          label="Postal code"
+          label="Código postal"
           autoComplete="postal-code"
           maxLength={DESTINATION_LIMITS.postal_code}
           required
@@ -64,7 +64,7 @@ export function DestinationForm({
         />
         <div className="form-grid-wide">
           <Input
-            label="Address line"
+            label="Dirección"
             autoComplete="address-line1"
             maxLength={DESTINATION_LIMITS.address_line}
             required

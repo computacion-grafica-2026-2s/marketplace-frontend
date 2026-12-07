@@ -20,7 +20,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status !== "authenticated") {
     return (
       <div className="page-center">
-        <Spinner label={status === "loading" ? "Checking your session" : "Redirecting to login"} />
+        <Spinner
+          label={
+            status === "loading" ? "Comprobando tu sesión" : "Redirigiendo al inicio de sesión"
+          }
+        />
       </div>
     );
   }

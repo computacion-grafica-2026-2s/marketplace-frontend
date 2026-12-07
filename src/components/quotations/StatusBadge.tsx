@@ -7,7 +7,7 @@ export function StatusBadge({ status }: { status: QuotationStatusValue }) {
   const tone = STATUS_TONE[status] ?? "neutral";
   return (
     <span className={`badge badge-${tone}`} data-status={status}>
-      <span aria-hidden="true">{ICON[tone]}</span> {STATUS_LABEL[status] ?? "Status unavailable"}
+      <span aria-hidden="true">{ICON[tone]}</span> {STATUS_LABEL[status] ?? "Estado no disponible"}
     </span>
   );
 }

@@ -35,7 +35,7 @@ describe("history list", () => {
     const { handlers, requests } = quotationHandlers({ pages: { 1: page(items) } });
     server.use(...handlers);
     render(<QuotationHistory />);
-    const list = await screen.findByRole("list", { name: "Quotations" });
+    const list = await screen.findByRole("list", { name: "Cotizaciones" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(10);
     // Same order as returned (newest first).
@@ -43,16 +43,16 @@ describe("history list", () => {
       items.map((_, index) => `Product ${index + 1}`),
     );
     const labels = [
-      "Queued",
-      "Calculating",
-      "Preparing drawing",
-      "Preparing PDF",
-      "Sending email",
-      "Sent",
-      "Accepted",
-      "Expired",
-      "Failed",
-      "Under review",
+      "Pendiente",
+      "Calculando",
+      "Generando plano CAD",
+      "Generando PDF",
+      "Enviando correo",
+      "Enviada",
+      "Aceptada",
+      "Vencida",
+      "Fallida",
+      "En revisión",
     ];
     rows.forEach((row, index) => {
       expect(within(row).getByText(labels[index]!, { selector: ".badge" })).toBeInTheDocument();
@@ -66,9 +66,9 @@ describe("history list", () => {
   it("shows an empty state with a link to the products", async () => {
     server.use(...quotationHandlers({ pages: { 1: page([]) } }).handlers);
     render(<QuotationHistory />);
-    expect(await screen.findByText("You have not requested any quotation yet.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Browse products" })).toHaveAttribute("href", "/");
-    expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Aún no has pedido ninguna cotización.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Ver productos" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("navigation", { name: "Paginación" })).not.toBeInTheDocument();
   });
   it("shows the API error and retries", async () => {
     let fail = true;
@@ -83,7 +83,7 @@ describe("history list", () => {
     render(<QuotationHistory />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Unexpected error.");
     fail = false;
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByRole("link", { name: "Product 1" })).toBeInTheDocument();
   });
 });
@@ -103,19 +103,19 @@ describe("pagination", () => {
     const user = userEvent.setup();
     render(<QuotationHistory />);
     await screen.findByRole("link", { name: "Product 1" });
-    let nav = screen.getByRole("navigation", { name: "Pagination" });
-    expect(within(nav).getByText("Page 1 (12 quotations)")).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Previous" })).toBeDisabled();
-    await user.click(within(nav).getByRole("button", { name: "Next" }));
+    let nav = screen.getByRole("navigation", { name: "Paginación" });
+    expect(within(nav).getByText("Página 1 (12 cotizaciones)")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Anterior" })).toBeDisabled();
+    await user.click(within(nav).getByRole("button", { name: "Siguiente" }));
     await screen.findByRole("link", { name: "Product 11" });
     expect(screen.queryByRole("link", { name: "Product 1" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     // The list is replaced while a page loads, so look the navigation up again.
-    nav = screen.getByRole("navigation", { name: "Pagination" });
-    expect(within(nav).getByText("Page 2 (12 quotations)")).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Next" })).toBeDisabled();
+    nav = screen.getByRole("navigation", { name: "Paginación" });
+    expect(within(nav).getByText("Página 2 (12 cotizaciones)")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Siguiente" })).toBeDisabled();
     expect(requests).toEqual(["?page=1&page_size=10", "?page=2&page_size=10"]);
-    await user.click(within(nav).getByRole("button", { name: "Previous" }));
+    await user.click(within(nav).getByRole("button", { name: "Anterior" }));
     await screen.findByRole("link", { name: "Product 1" });
     await waitFor(() => expect(requests).toHaveLength(3));
     expect(requests[2]).toBe("?page=1&page_size=10");
@@ -125,7 +125,7 @@ describe("pagination", () => {
     const user = userEvent.setup();
     render(<QuotationHistory />);
     await screen.findByRole("link", { name: "Product 1" });
-    const next = screen.getByRole("button", { name: "Next" });
+    const next = screen.getByRole("button", { name: "Siguiente" });
     next.focus();
     await user.keyboard("{Enter}");
     expect(await screen.findByRole("link", { name: "Product 11" })).toBeInTheDocument();

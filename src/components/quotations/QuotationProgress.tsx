@@ -10,34 +10,37 @@ import { StepIndicator } from "./StepIndicator";
 function Outcome({ status, id }: { status: QuotationStatus; id: string }) {
   const reference = (
     <p className="alert-ref">
-      Reference: <code>{id}</code>
+      Referencia: <code>{id}</code>
     </p>
   );
   switch (status.status) {
     case "SENT":
       return (
-        <Alert variant="success" title="The quotation was emailed to you">
-          <p>Check your inbox. The quotation is also available here at any time.</p>
+        <Alert variant="success" title="La cotización se envió a tu correo">
+          <p>
+            Revisa tu bandeja de entrada. La cotización también está disponible aquí en cualquier
+            momento.
+          </p>
         </Alert>
       );
     case "ACCEPTED":
       return (
-        <Alert variant="success" title="This quotation was accepted">
-          <p>You can see the details and the order from the quotation page.</p>
+        <Alert variant="success" title="Esta cotización fue aceptada">
+          <p>Puedes ver el detalle y el pedido desde la página de la cotización.</p>
         </Alert>
       );
     case "FAILED":
       return (
-        <Alert variant="error" title="We could not prepare your quotation">
+        <Alert variant="error" title="No pudimos preparar tu cotización">
           <p>{friendlyFailureMessage(status.failure_reason)}</p>
           {reference}
         </Alert>
       );
     case "REQUIRES_REVIEW":
       return (
-        <Alert variant="info" title="We are reviewing your request">
+        <Alert variant="info" title="Estamos revisando tu solicitud">
           <p>
-            Your request needs a manual review before we can send a quotation.
+            Tu solicitud necesita una revisión manual antes de que podamos enviarte una cotización.
             {status.failure_reason ? ` ${friendlyFailureMessage(status.failure_reason)}` : ""}
           </p>
           {reference}
@@ -45,15 +48,17 @@ function Outcome({ status, id }: { status: QuotationStatus; id: string }) {
       );
     case "EXPIRED":
       return (
-        <Alert variant="info" title="This quotation has expired">
-          <p>Request a new quotation from the product page to get a current price.</p>
+        <Alert variant="info" title="Esta cotización venció">
+          <p>
+            Pide una nueva cotización desde la página del producto para obtener un precio vigente.
+          </p>
         </Alert>
       );
     default: {
       const step = PROGRESS_STEPS[progressStepIndex(status.status)];
       return (
-        <Alert variant="info" title="We are preparing your quotation">
-          <p>Current step: {step?.label ?? "Working on it"}. This page updates by itself.</p>
+        <Alert variant="info" title="Estamos preparando tu cotización">
+          <p>Paso actual: {step?.label ?? "En proceso"}. Esta página se actualiza sola.</p>
         </Alert>
       );
     }
@@ -65,37 +70,37 @@ export function QuotationProgress({ id }: { id: string }) {
   const showSteps = status !== null && progressStepIndex(status.status) >= 0;
   const announcement = status
     ? status.status === "SENT"
-      ? "The quotation was emailed to you."
-      : `Quotation status: ${STATUS_LABEL[status.status] ?? "updated"}`
+      ? "La cotización se envió a tu correo."
+      : `Estado de la cotización: ${STATUS_LABEL[status.status] ?? "actualizado"}`
     : "";
   if (notFound) {
     return (
       <div className="stack">
-        <Alert variant="error" title="Quotation not found">
-          This quotation does not exist or is not yours.
+        <Alert variant="error" title="Cotización no encontrada">
+          Esta cotización no existe o no es tuya.
         </Alert>
         <p>
-          <Link href="/quotations">My quotations</Link>
+          <Link href="/quotations">Mis cotizaciones</Link>
         </p>
       </div>
     );
   }
   return (
     <div className="stack">
-      <h1>Your quotation</h1>
+      <h1>Tu cotización</h1>
       {/* Screen reader announcements of every status change. */}
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
       {trouble ? (
-        <Alert variant="error" title="We are having trouble checking the status">
-          The connection or the server is not answering. We keep trying, and this page updates when
-          it works again.
+        <Alert variant="error" title="Tenemos problemas para consultar el estado">
+          La conexión o el servidor no responde. Seguimos intentando y esta página se actualizará
+          cuando vuelva a funcionar.
         </Alert>
       ) : null}
       {status === null ? (
         trouble ? null : (
-          <Spinner label="Checking quotation status" />
+          <Spinner label="Consultando el estado de la cotización" />
         )
       ) : (
         <>
@@ -104,9 +109,9 @@ export function QuotationProgress({ id }: { id: string }) {
         </>
       )}
       <p className="actions">
-        <Link href={`/quotations/${encodeURIComponent(id)}`}>View quotation details</Link>
-        <Link href="/quotations">My quotations</Link>
-        <Link href="/">Back to products</Link>
+        <Link href={`/quotations/${encodeURIComponent(id)}`}>Ver detalle de la cotización</Link>
+        <Link href="/quotations">Mis cotizaciones</Link>
+        <Link href="/">Volver a los productos</Link>
       </p>
     </div>
   );

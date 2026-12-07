@@ -70,7 +70,7 @@ export function parseErrorEnvelope(status: number, body: unknown, retryAfter?: s
   return new ApiError({
     status,
     code: "UNEXPECTED_RESPONSE",
-    message: `The server returned an unexpected response (HTTP ${status}).`,
+    message: `El servidor devolvió una respuesta inesperada (HTTP ${status}).`,
     retryAfterSeconds,
   });
 }
@@ -79,6 +79,6 @@ export function networkError(): ApiError {
   return new ApiError({
     status: 0,
     code: "NETWORK_ERROR",
-    message: "Could not reach the server. Check your connection and try again.",
+    message: "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
   });
 }

@@ -5,27 +5,28 @@
  */
 const FAILURE_MESSAGES = {
   MATERIAL_PRICE_MISSING:
-    "We do not have a current price for one of the materials in this product, so we could not calculate your quotation.",
+    "No tenemos un precio vigente para uno de los materiales de este producto, por lo que no pudimos calcular tu cotización.",
   INVALID_FORMULA:
-    "We could not calculate this product with the options you chose. Try a different configuration.",
+    "No pudimos calcular este producto con las opciones que elegiste. Prueba con otra configuración.",
   INVALID_PRODUCT_STRUCTURE:
-    "This product is not set up correctly on our side, so we could not calculate your quotation.",
-  PLANNING_DATA_INVALID: "We could not work out a production schedule for this configuration.",
+    "Este producto no está configurado correctamente de nuestro lado, por lo que no pudimos calcular tu cotización.",
+  PLANNING_DATA_INVALID:
+    "No pudimos definir una programación de producción para esta configuración.",
   CURRENCY_MISMATCH:
-    "We could not calculate your quotation because the prices involved use different currencies.",
+    "No pudimos calcular tu cotización porque los precios involucrados usan monedas distintas.",
   DURATION_UNKNOWN:
-    "We could not work out how long one of the production steps takes, so we could not complete your quotation.",
-  CAD_MAPPING_INVALID: "We could not turn your configuration into a technical drawing.",
+    "No pudimos determinar cuánto dura una de las etapas de producción, por lo que no pudimos completar tu cotización.",
+  CAD_MAPPING_INVALID: "No pudimos convertir tu configuración en un plano técnico.",
   ESTIMATE_UNAVAILABLE:
-    "We could not produce an automatic delivery estimate for this request, so it needs a manual review.",
+    "No pudimos generar una estimación de entrega automática para esta solicitud, por lo que requiere una revisión manual.",
   CALCULATION_FAILED:
-    "We could not finish calculating your quotation. Please try again in a few minutes.",
-  CAD_GENERATION_FAILED: "We could not generate the technical drawing for your quotation.",
+    "No pudimos terminar de calcular tu cotización. Inténtalo de nuevo en unos minutos.",
+  CAD_GENERATION_FAILED: "No pudimos generar el plano técnico de tu cotización.",
 } as const satisfies Record<string, string>;
 export const GENERIC_FAILURE_MESSAGE =
-  "Something went wrong while preparing your quotation. Please try again, and contact support if it keeps happening.";
+  "Algo salió mal al preparar tu cotización. Inténtalo de nuevo y contacta a soporte si el problema continúa.";
 const GENERIC_CAD_MESSAGE =
-  "We could not generate the technical drawing for your quotation. Please try again later.";
+  "No pudimos generar el plano técnico de tu cotización. Inténtalo de nuevo más tarde.";
 function isKnownCode(code: string): code is keyof typeof FAILURE_MESSAGES {
   return Object.hasOwn(FAILURE_MESSAGES, code);
 }

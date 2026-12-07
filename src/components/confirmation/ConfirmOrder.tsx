@@ -58,48 +58,47 @@ function OutcomeNotice({
         <p>{copy.body}</p>
         {outcome === "RATE_LIMITED" && retryAfterSeconds ? (
           <p>
-            Try again in {retryAfterSeconds} {retryAfterSeconds === 1 ? "second" : "seconds"}.
+            Inténtalo de nuevo en {retryAfterSeconds}{" "}
+            {retryAfterSeconds === 1 ? "segundo" : "segundos"}.
           </p>
         ) : null}
         {copy.action === "retry" && onRetry ? (
           <div>
             <Button variant="secondary" onClick={onRetry}>
-              Try again
+              Reintentar
             </Button>
           </div>
         ) : null}
         {copy.action === "login" ? (
           <p>
-            <Link href={loginHref}>Log in</Link>
+            <Link href={loginHref}>Iniciar sesión</Link>
           </p>
         ) : null}
         {copy.action === "new-quotation" ? (
           <p>
             {productId ? (
               <Link href={`/products/${encodeURIComponent(productId)}`}>
-                Request a new quotation
+                Solicitar una nueva cotización
               </Link>
             ) : (
-              <Link href="/">Browse products to request a new quotation</Link>
+              <Link href="/">Explora los productos para solicitar una nueva cotización</Link>
             )}
           </p>
         ) : null}
         {copy.action === "quotations" ? (
           <p>
             {orderId ? (
-              <Link href={`/orders/${encodeURIComponent(orderId)}`}>View your order</Link>
+              <Link href={`/orders/${encodeURIComponent(orderId)}`}>Ver tu pedido</Link>
             ) : quotationId ? (
-              <Link href={`/quotations/${encodeURIComponent(quotationId)}`}>
-                View the quotation
-              </Link>
+              <Link href={`/quotations/${encodeURIComponent(quotationId)}`}>Ver la cotización</Link>
             ) : (
-              <Link href="/quotations">My quotations</Link>
+              <Link href="/quotations">Mis cotizaciones</Link>
             )}
           </p>
         ) : null}
         {copy.action === "home" ? (
           <p>
-            <Link href="/">Go to the home page</Link>
+            <Link href="/">Ir al inicio</Link>
           </p>
         ) : null}
       </div>
@@ -133,7 +132,7 @@ function Summary({
   );
   return (
     <div className="stack">
-      <h2>{quotation.product?.name ?? "Quotation"}</h2>
+      <h2>{quotation.product?.name ?? "Cotización"}</h2>
       <ConfigurationCard rows={rows} />
       <Price quotation={quotation} />
       <Estimate quotation={quotation} />
@@ -184,7 +183,7 @@ export function ConfirmOrder({ token }: { token: string }) {
 
   let content;
   if (preview.status === "loading") {
-    content = <Spinner label="Loading your quotation" />;
+    content = <Spinner label="Cargando tu cotización" />;
   } else if (preview.status === "error") {
     const outcome = outcomeForError(preview.error);
     content = (
@@ -198,10 +197,10 @@ export function ConfirmOrder({ token }: { token: string }) {
   } else if (order) {
     content = (
       <div className="stack">
-        <Alert variant="success" title="Your order is confirmed">
-          <p>Thank you. The materials are reserved for your order.</p>
+        <Alert variant="success" title="Tu pedido está confirmado">
+          <p>Gracias. Los materiales están reservados para tu pedido.</p>
           <p>
-            <Link href={`/orders/${encodeURIComponent(order.id)}`}>View your order</Link>
+            <Link href={`/orders/${encodeURIComponent(order.id)}`}>Ver tu pedido</Link>
           </p>
         </Alert>
         <OrderSummary
@@ -237,13 +236,11 @@ export function ConfirmOrder({ token }: { token: string }) {
         {data.can_confirm && !finalFailure ? (
           <div className="stack-sm confirm-action">
             {status === "anonymous" ? (
-              <p className="muted">
-                You need to log in to confirm. You will come back to this page.
-              </p>
+              <p className="muted">Debes iniciar sesión para confirmar. Volverás a esta página.</p>
             ) : null}
             <div>
               <Button onClick={onConfirm} loading={submitting} disabled={status === "loading"}>
-                Confirm order
+                Confirmar pedido
               </Button>
             </div>
           </div>
@@ -255,7 +252,7 @@ export function ConfirmOrder({ token }: { token: string }) {
 
   return (
     <div className="stack">
-      <h1>Confirm your order</h1>
+      <h1>Confirmar pedido</h1>
       {content}
     </div>
   );

@@ -14,14 +14,14 @@ async function registerAndLogin(page: Page, name = "Quote Tester") {
   const email = `quote-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const password = "quotation-test-1";
   await page.goto("/register");
-  await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Register" }).click();
+  await page.getByLabel("Nombre").fill(name);
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Registrarse" }).click();
   await expect(page).toHaveURL(/\/login\?registered=1/);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(
     page.getByRole("heading", { name: new RegExp(`Bienvenido, ${name}`) }),
   ).toBeVisible();
@@ -36,14 +36,14 @@ async function requestQuotation(page: Page, country: string) {
   const width = page.getByLabel(/Table width/).first();
   await width.fill("1200");
   await expect(page.getByText("La configuración es válida.")).toBeVisible();
-  await page.getByLabel("Country code").fill(country);
-  await page.getByLabel("City").fill("Bogota");
-  await page.getByLabel("Postal code").fill("110111");
-  await page.getByLabel("Address line").fill("1 Main St");
+  await page.getByLabel("Código de país").fill(country);
+  await page.getByLabel("Ciudad").fill("Bogota");
+  await page.getByLabel("Código postal").fill("110111");
+  await page.getByLabel("Dirección").fill("1 Main St");
   await page.getByRole("button", { name: "Pedir cotización" }).click();
   // The first visit compiles the route in the dev server, so allow more time than the default.
   await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Your quotation" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tu cotización" })).toBeVisible();
 }
 const currentStep = (page: Page) => page.locator('[aria-current="step"]');
 test.describe("mock pipeline", () => {
@@ -55,62 +55,62 @@ test.describe("mock pipeline", () => {
     await test.step("the step indicator follows the status values", async () => {
       // The mock moves one step per poll (3 s). The first steps can pass while the dev server is
       // still compiling the page, so only a step in the middle of the pipeline is awaited.
-      await expect(page.getByRole("list", { name: "Quotation progress" })).toBeVisible();
-      await expect(currentStep(page)).toContainText("Preparing technical drawing", {
+      await expect(page.getByRole("list", { name: "Progreso de la cotización" })).toBeVisible();
+      await expect(currentStep(page)).toContainText("Generando plano CAD", {
         timeout: 20_000,
       });
       await expect(page.locator(".step-done")).not.toHaveCount(0);
     });
     await test.step("SENT tells the user the quotation was emailed", async () => {
-      await expect(page.getByText("The quotation was emailed to you", { exact: true })).toBeVisible(
-        {
-          timeout: 30_000,
-        },
-      );
+      await expect(
+        page.getByText("La cotización se envió a tu correo", { exact: true }),
+      ).toBeVisible({
+        timeout: 30_000,
+      });
       await expect(currentStep(page)).toHaveCount(0);
     });
     await test.step("the detail page shows the API values", async () => {
-      await page.getByRole("link", { name: "View quotation details" }).click();
+      await page.getByRole("link", { name: "Ver detalle de la cotización" }).click();
       await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+$/);
       await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-      await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
+      await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
       await expect(
-        page.getByRole("table", { name: "Price breakdown" }).getByRole("row"),
+        page.getByRole("table", { name: "Desglose del precio" }).getByRole("row"),
       ).toHaveCount(9);
-      await expect(page.getByText("10 working days")).toBeVisible();
-      await expect(page.getByText("Estimated delivery:")).toContainText("December 9, 2026");
+      await expect(page.getByText("10 días hábiles")).toBeVisible();
+      await expect(page.getByText("Entrega estimada:")).toContainText("9 de diciembre de 2026");
       await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
-      await expect(page.getByText(/Expires in \d+ days?/)).toBeVisible();
+      await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
       // Display names come from the parameter definitions.
       await expect(page.getByText("Table width (PLACEHOLDER)")).toBeVisible();
     });
     await test.step("the header link opens the history with a status badge", async () => {
-      await page.getByRole("link", { name: "My quotations" }).first().click();
+      await page.getByRole("link", { name: "Mis cotizaciones" }).first().click();
       await expect(page).toHaveURL(/\/quotations$/);
-      const list = page.getByRole("list", { name: "Quotations" });
+      const list = page.getByRole("list", { name: "Cotizaciones" });
       await expect(list.getByRole("listitem")).toHaveCount(1);
-      await expect(list.getByText("Sent")).toBeVisible();
+      await expect(list.getByText("Enviada")).toBeVisible();
       await list.getByRole("link", { name: "Interior study" }).click();
-      await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
+      await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
     });
   });
   test("a failed quotation shows a friendly message, not the code", async ({ page }) => {
     await registerAndLogin(page);
     await requestQuotation(page, "XF");
-    await expect(page.getByText("We could not prepare your quotation")).toBeVisible({
+    await expect(page.getByText("No pudimos preparar tu cotización")).toBeVisible({
       timeout: 20_000,
     });
-    await expect(page.getByText(/do not have a current price/)).toBeVisible();
+    await expect(page.getByText(/No tenemos un precio vigente/)).toBeVisible();
     await expect(page.getByText("MATERIAL_PRICE_MISSING")).toHaveCount(0);
-    await expect(page.getByText(/^Reference:/)).toBeVisible();
+    await expect(page.getByText(/^Referencia:/)).toBeVisible();
   });
   test("a quotation that needs review says we are reviewing the request", async ({ page }) => {
     await registerAndLogin(page);
     await requestQuotation(page, "XR");
-    await expect(page.getByText("We are reviewing your request")).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("link", { name: "View quotation details" }).click();
-    await expect(page.getByText("Estimate unavailable")).toBeVisible();
-    await expect(page.getByText("The price is not available yet.")).toBeVisible();
+    await expect(page.getByText("Estamos revisando tu solicitud")).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("link", { name: "Ver detalle de la cotización" }).click();
+    await expect(page.getByText("Estimación no disponible")).toBeVisible();
+    await expect(page.getByText("El precio aún no está disponible.")).toBeVisible();
   });
 });
 test.describe("real backend", () => {
@@ -122,22 +122,22 @@ test.describe("real backend", () => {
     await registerAndLogin(page);
     await requestQuotation(page, "CO");
     await test.step("the progress page reaches Preparing technical drawing", async () => {
-      await expect(currentStep(page)).toContainText("Preparing technical drawing", {
+      await expect(currentStep(page)).toContainText("Generando plano CAD", {
         timeout: 30_000,
       });
     });
     await test.step("the detail page shows the calculated quotation", async () => {
-      await page.getByRole("link", { name: "View quotation details" }).click();
+      await page.getByRole("link", { name: "Ver detalle de la cotización" }).click();
       await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-      await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
-      await expect(page.getByText("10 working days").first()).toBeVisible();
-      await expect(page.getByText("Estimated delivery:")).toContainText(/\d{4}/);
+      await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
+      await expect(page.getByText("10 días hábiles").first()).toBeVisible();
+      await expect(page.getByText("Entrega estimada:")).toContainText(/\d{4}/);
       await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
-      await expect(page.getByText(/Expires in \d+ days?/)).toBeVisible();
+      await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
     });
     await test.step("the history lists it", async () => {
-      await page.getByRole("link", { name: "My quotations" }).first().click();
-      const list = page.getByRole("list", { name: "Quotations" });
+      await page.getByRole("link", { name: "Mis cotizaciones" }).first().click();
+      const list = page.getByRole("list", { name: "Cotizaciones" });
       await expect(list.getByRole("listitem")).toHaveCount(1);
       await expect(list.getByText("248.60 USD")).toBeVisible();
     });

@@ -10,17 +10,17 @@ test("register, log in, protected pages and log out", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Faccount/);
 
   // Register.
-  await page.getByRole("link", { name: "Register" }).first().click();
-  await page.getByLabel("Name").fill("Smoke Tester");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Register" }).click();
+  await page.getByRole("link", { name: "Registrarse" }).first().click();
+  await page.getByLabel("Nombre").fill("Smoke Tester");
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Registrarse" }).click();
   await expect(page).toHaveURL(/\/login\?registered=1/);
 
   // Log in.
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("heading", { name: /Bienvenido, Smoke Tester/ })).toBeVisible();
 
   // The access token is in memory only.
@@ -34,7 +34,7 @@ test("register, log in, protected pages and log out", async ({ page }) => {
   await expect(page.getByText(email)).toBeVisible();
 
   // Log out, then the protected page redirects again.
-  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/account");
   await expect(page).toHaveURL(/\/login\?next=%2Faccount/);

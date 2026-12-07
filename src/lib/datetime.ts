@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  */
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** Formats an ISO date ("2026-12-09") in the given locale. Falls back to the raw text. */
-export function formatDateOnly(value: string, locale?: string): string {
+export function formatDateOnly(value: string, locale = "es"): string {
   const match = DATE_ONLY.exec(value);
   if (!match) return value;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
@@ -14,7 +14,7 @@ export function formatDateOnly(value: string, locale?: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(date);
 }
 /** Formats an ISO timestamp in the browser time zone, including the zone name. */
-export function formatDateTimeWithZone(value: string, locale?: string): string {
+export function formatDateTimeWithZone(value: string, locale = "es"): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(locale, {
@@ -28,21 +28,21 @@ export function formatDateTimeWithZone(value: string, locale?: string): string {
   }).format(date);
 }
 /** Formats an ISO timestamp as a short local date and time (history lists). */
-export function formatDateTime(value: string, locale?: string): string {
+export function formatDateTime(value: string, locale = "es"): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 export interface Countdown {
   expired: boolean;
-  /** For example "6 days 23 hours" or "12 minutes". Empty when expired. */
+  /** For example "6 días 23 horas" or "12 minutos". Empty when expired. */
   text: string;
 }
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-function unit(count: number, name: string): string {
-  return `${count} ${name}${count === 1 ? "" : "s"}`;
+function unit(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 /** Time left until `expiresAt` according to the browser clock. Display only. */
 export function countdownUntil(expiresAt: string, nowMs: number): Countdown {
@@ -53,10 +53,14 @@ export function countdownUntil(expiresAt: string, nowMs: number): Countdown {
   const days = Math.floor(left / DAY);
   const hours = Math.floor((left % DAY) / HOUR);
   const minutes = Math.floor((left % HOUR) / MINUTE);
-  if (days > 0) return { expired: false, text: `${unit(days, "day")} ${unit(hours, "hour")}` };
+  if (days > 0)
+    return { expired: false, text: `${unit(days, "día", "días")} ${unit(hours, "hora", "horas")}` };
   if (hours > 0)
-    return { expired: false, text: `${unit(hours, "hour")} ${unit(minutes, "minute")}` };
-  return { expired: false, text: unit(Math.max(minutes, 1), "minute") };
+    return {
+      expired: false,
+      text: `${unit(hours, "hora", "horas")} ${unit(minutes, "minuto", "minutos")}`,
+    };
+  return { expired: false, text: unit(Math.max(minutes, 1), "minuto", "minutos") };
 }
 /** Current time in ms, refreshed every `intervalMs`. */
 export function useNow(intervalMs = 30_000): number {

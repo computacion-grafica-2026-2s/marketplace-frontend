@@ -9,14 +9,14 @@ async function registerAndLogin(page: Page) {
   const email = `cfg-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
   const password = "configurator-test-1";
   await page.goto("/register");
-  await page.getByLabel("Name").fill("Config Tester");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Register" }).click();
+  await page.getByLabel("Nombre").fill("Config Tester");
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Registrarse" }).click();
   await expect(page).toHaveURL(/\/login\?registered=1/);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByLabel("Correo electrónico").fill(email);
+  await page.getByLabel("Contraseña").fill(password);
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("heading", { name: /Bienvenido, Config Tester/ })).toBeVisible();
 }
 test("catálogo y configurador: de las categorías a una configuración válida", async ({ page }) => {
@@ -70,15 +70,15 @@ test("catálogo y configurador: de las categorías a una configuración válida"
   await test.step("pedir una cotización y llegar a la página de progreso", async () => {
     // The destination is validated before anything is sent.
     await submit.click();
-    await expect(page.getByText("City is required.")).toBeVisible();
+    await expect(page.getByText("La ciudad es obligatoria.")).toBeVisible();
     await expect(page).toHaveURL(/\/products\//);
-    await page.getByLabel("Country code").fill("us");
-    await page.getByLabel("City").fill("Austin");
-    await page.getByLabel("Postal code").fill("73301");
-    await page.getByLabel("Address line").fill("1 Main St");
+    await page.getByLabel("Código de país").fill("us");
+    await page.getByLabel("Ciudad").fill("Austin");
+    await page.getByLabel("Código postal").fill("73301");
+    await page.getByLabel("Dirección").fill("1 Main St");
     await submit.click();
     // The first visit compiles the route in the dev server, so allow more time than the default.
     await expect(page).toHaveURL(/\/quotations\/[0-9a-f-]+\/progress$/, { timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Your quotation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tu cotización" })).toBeVisible();
   });
 });

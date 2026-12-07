@@ -29,54 +29,54 @@ export function OrderSummary({
   return (
     <div className="stack">
       <div className="detail-header">
-        <Heading>{order.product_name ?? "Order"}</Heading>
+        <Heading>{order.product_name ?? "Pedido"}</Heading>
         <OrderStatusBadge status={order.status} />
       </div>
-      <Card title="Order">
+      <Card title="Pedido">
         <dl className="definition-list">
           <div className="definition-row">
-            <dt>Status</dt>
+            <dt>Estado</dt>
             <dd>
               <OrderStatusBadge status={order.status} />
             </dd>
           </div>
           <div className="definition-row">
-            <dt>Confirmed on</dt>
+            <dt>Confirmado el</dt>
             <dd>{formatDateTimeWithZone(order.confirmed_at)}</dd>
           </div>
           <div className="definition-row">
-            <dt>Order reference</dt>
+            <dt>Referencia del pedido</dt>
             <dd>
               <code>{order.id}</code>
             </dd>
           </div>
         </dl>
       </Card>
-      <Card title="Price">
+      <Card title="Precio">
         {order.total_price ? (
           <p className="total-price">
-            <span className="sr-only">Total price: </span>
+            <span className="sr-only">Precio total: </span>
             {formatMoney(order.total_price.amount, order.total_price.currency)}
           </p>
         ) : (
-          <p className="muted">The price is not available.</p>
+          <p className="muted">El precio no está disponible.</p>
         )}
       </Card>
-      <Card title="Delivery estimate">
+      <Card title="Entrega estimada">
         {order.estimated_delivery_date ? (
           <p className="estimate-date">
-            Estimated delivery: <strong>{formatDateOnly(order.estimated_delivery_date)}</strong>
+            Entrega estimada: <strong>{formatDateOnly(order.estimated_delivery_date)}</strong>
           </p>
         ) : (
           <p>
-            <strong>Estimate unavailable</strong>
+            <strong>Estimación no disponible</strong>
           </p>
         )}
         {disclaimer ? <p className="muted disclaimer">{disclaimer}</p> : null}
       </Card>
       <p>
         <Link href={`/quotations/${encodeURIComponent(order.quotation_id)}`}>
-          View the quotation
+          Ver la cotización
         </Link>
       </p>
     </div>
@@ -95,27 +95,27 @@ export function OrderDetail({ id }: { id: string }) {
     return { order, disclaimer };
   });
 
-  if (state.status === "loading") return <Spinner label="Loading order" />;
+  if (state.status === "loading") return <Spinner label="Cargando pedido" />;
   if (state.status === "error") {
     const notFound = isApiError(state.error) && state.error.status === 404;
     return (
       <div className="stack">
         {notFound ? (
-          <Alert variant="error" title="Order not found">
-            This order does not exist or is not yours.
+          <Alert variant="error" title="Pedido no encontrado">
+            Este pedido no existe o no es tuyo.
           </Alert>
         ) : (
           <>
             <ErrorAlert error={state.error} />
             <div>
               <Button variant="secondary" onClick={state.reload}>
-                Try again
+                Reintentar
               </Button>
             </div>
           </>
         )}
         <p>
-          <Link href="/orders">My orders</Link>
+          <Link href="/orders">Mis pedidos</Link>
         </p>
       </div>
     );
@@ -123,7 +123,7 @@ export function OrderDetail({ id }: { id: string }) {
   return (
     <div className="stack">
       <p>
-        <Link href="/orders">&larr; My orders</Link>
+        <Link href="/orders">&larr; Mis pedidos</Link>
       </p>
       <OrderSummary order={state.data.order} disclaimer={state.data.disclaimer} />
     </div>

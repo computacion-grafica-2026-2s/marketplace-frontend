@@ -21,52 +21,52 @@ export function AdminOverview() {
 
   return (
     <div className="stack">
-      <h1>Admin overview</h1>
+      <h1>Resumen de administración</h1>
       <div className="admin-grid">
-        <Card title="Quotations needing review">
+        <Card title="Cotizaciones pendientes de revisión">
           {reviewQueue.status === "loading" ? (
-            <Spinner label="Loading review queue" />
+            <Spinner label="Cargando cola de revisión" />
           ) : reviewQueue.status === "error" ? (
             <ErrorAlert error={reviewQueue.error} />
           ) : (
             <div className="stack-sm">
               <p className="num">
-                <strong>{reviewQueue.data.total}</strong> in REQUIRES_REVIEW
+                <strong>{reviewQueue.data.total}</strong> en REQUIRES_REVIEW
               </p>
-              <Link href="/admin/quotations?status=REQUIRES_REVIEW">Open review queue</Link>
+              <Link href="/admin/quotations?status=REQUIRES_REVIEW">Abrir cola de revisión</Link>
             </div>
           )}
         </Card>
 
-        <Card title="Dead jobs">
+        <Card title="Trabajos fallidos">
           {deadJobs.status === "loading" ? (
-            <Spinner label="Loading job summary" />
+            <Spinner label="Cargando resumen de trabajos" />
           ) : deadJobs.status === "error" ? (
             <ErrorAlert error={deadJobs.error} />
           ) : (
             <div className="stack-sm">
               <p className="num">
-                <strong>{deadJobs.data.total}</strong> DEAD jobs
+                <strong>{deadJobs.data.total}</strong> trabajos en estado DEAD
               </p>
-              <Link href="/admin/operations">Open job monitor</Link>
+              <Link href="/admin/operations">Abrir monitor de trabajos</Link>
             </div>
           )}
         </Card>
 
-        <Card title="Stock reconciliation">
+        <Card title="Conciliación de inventario">
           {reconciliation.status === "loading" ? (
-            <Spinner label="Checking stock reconciliation" />
+            <Spinner label="Verificando conciliación de inventario" />
           ) : reconciliation.status === "error" ? (
             <ErrorAlert error={reconciliation.error} />
           ) : reconciliation.data.ok ? (
-            <Alert variant="success" title="Consistent">
-              <p>Reserved quantities match all active reservations.</p>
+            <Alert variant="success" title="Consistente">
+              <p>Las cantidades reservadas coinciden con todas las reservas activas.</p>
             </Alert>
           ) : (
-            <Alert variant="error" title="Discrepancies detected">
-              <p>{reconciliation.data.discrepancies.length} material(s) out of sync.</p>
+            <Alert variant="error" title="Discrepancias detectadas">
+              <p>{reconciliation.data.discrepancies.length} material(es) desincronizado(s).</p>
               <p>
-                <Link href="/admin/operations">Inspect report</Link>
+                <Link href="/admin/operations">Revisar reporte</Link>
               </p>
             </Alert>
           )}

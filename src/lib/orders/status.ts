@@ -3,11 +3,11 @@ import type { StatusTone } from "@/lib/quotations/status";
 
 /** Customer-facing label of every order status. */
 export const ORDER_STATUS_LABEL: Record<OrderStatusValue, string> = {
-  CONFIRMED: "Confirmed",
-  IN_PRODUCTION: "In production",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-  RESERVATION_FAILED: "Reservation failed",
+  CONFIRMED: "Confirmado",
+  IN_PRODUCTION: "En producción",
+  COMPLETED: "Completado",
+  CANCELLED: "Cancelado",
+  RESERVATION_FAILED: "Reserva fallida",
 };
 
 export const ORDER_STATUS_TONE: Record<OrderStatusValue, StatusTone> = {
@@ -20,7 +20,7 @@ export const ORDER_STATUS_TONE: Record<OrderStatusValue, StatusTone> = {
 
 /** A status the UI does not know (a newer backend) gets a neutral badge with a generic label. */
 export function orderStatusLabel(status: string): string {
-  return ORDER_STATUS_LABEL[status as OrderStatusValue] ?? "Status unavailable";
+  return ORDER_STATUS_LABEL[status as OrderStatusValue] ?? "Estado no disponible";
 }
 
 export function orderStatusTone(status: string): StatusTone {

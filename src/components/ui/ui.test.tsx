@@ -58,7 +58,7 @@ describe("ui components", () => {
 describe("StatusBadge", () => {
   it("falls back to a neutral badge for a status this UI does not know", () => {
     render(<StatusBadge status={"SOMETHING_NEW" as QuotationStatusValue} />);
-    const badge = screen.getByText(/Status unavailable/);
+    const badge = screen.getByText(/Estado no disponible/);
     expect(badge).toHaveClass("badge-neutral");
   });
 });
