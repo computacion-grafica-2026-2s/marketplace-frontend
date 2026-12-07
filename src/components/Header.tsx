@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import type { IconName } from "@/components/ui/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { applyTheme, useAppliedTheme } from "@/lib/theme";
 
-function NavLink({ href, children }: { href: string; children: string }) {
+function NavLink({ href, children, icon }: { href: string; children: string; icon: IconName }) {
   const pathname = usePathname();
   const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
   return (
     <Link href={href} className="nav-link" aria-current={active ? "page" : undefined}>
-      {children}
+      <Icon name={icon} size={17} />
+      <span>{children}</span>
     </Link>
   );
 }
@@ -22,6 +26,8 @@ export function Header() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [logoutError, setLogoutError] = useState<unknown>(null);
+  // The init script in layout.tsx may have switched the page to the saved or system theme.
+  const darkTheme = useAppliedTheme() === "dark";
 
   async function handleLogout() {
     setBusy(true);
@@ -36,6 +42,10 @@ export function Header() {
     }
   }
 
+  function toggleTheme() {
+    applyTheme(darkTheme ? "light" : "dark");
+  }
+
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -48,25 +58,18 @@ export function Header() {
             aria-hidden="true"
             focusable="false"
           >
-            <defs>
-              <linearGradient id="brand-mark-gradient" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#4f46e5" />
-                <stop offset="1" stopColor="#7c3aed" />
-              </linearGradient>
-            </defs>
-            <rect width="40" height="40" rx="11" fill="url(#brand-mark-gradient)" />
+            <rect width="40" height="40" rx="10" fill="currentColor" />
             <path
               d="M20 9 30 14.5v11L20 31 10 25.5v-11Z"
-              fill="#ffffff"
-              fillOpacity="0.2"
-              stroke="#ffffff"
+              fill="none"
+              stroke="var(--color-bg)"
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
               d="M10 14.5 20 20 30 14.5M20 20v11"
               fill="none"
-              stroke="#ffffff"
+              stroke="var(--color-bg)"
               strokeWidth="2"
               strokeLinejoin="round"
             />
@@ -75,24 +78,58 @@ export function Header() {
         <nav aria-label="Main" className="nav">
           {status === "authenticated" ? (
             <>
-              <NavLink href="/">Home</NavLink>
-              <NavLink href="/quotations">My quotations</NavLink>
-              <NavLink href="/orders">My orders</NavLink>
-              {user?.role === "ADMIN" ? <NavLink href="/admin">Admin</NavLink> : null}
-              <NavLink href="/account">Account</NavLink>
+              <NavLink href="/" icon="home">
+                Home
+              </NavLink>
+              <NavLink href="/quotations" icon="quote">
+                My quotations
+              </NavLink>
+              <NavLink href="/orders" icon="orders">
+                My orders
+              </NavLink>
+              {user?.role === "ADMIN" ? (
+                <NavLink href="/admin" icon="admin">
+                  Admin
+                </NavLink>
+              ) : null}
+              <NavLink href="/account" icon="account">
+                Account
+              </NavLink>
               <span className="nav-user" title={user?.email}>
-                {user?.name}
+                <span className="user-avatar" aria-hidden="true">
+                  {user?.name?.trim().charAt(0).toUpperCase() || "U"}
+                </span>
+                <span>{user?.name}</span>
               </span>
-              <Button variant="secondary" onClick={handleLogout} loading={busy}>
+              <Button
+                variant="secondary"
+                onClick={handleLogout}
+                loading={busy}
+                className="header-button"
+              >
+                <Icon name="logout" size={17} />
                 Log out
               </Button>
             </>
           ) : status === "anonymous" ? (
             <>
-              <NavLink href="/login">Log in</NavLink>
-              <NavLink href="/register">Register</NavLink>
+              <NavLink href="/login" icon="account">
+                Log in
+              </NavLink>
+              <NavLink href="/register" icon="box">
+                Register
+              </NavLink>
             </>
           ) : null}
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={darkTheme ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+            title={darkTheme ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+          >
+            <Icon name={darkTheme ? "sun" : "moon"} size={18} />
+          </button>
         </nav>
       </div>
       {logoutError && status === "authenticated" ? (
