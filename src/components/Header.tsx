@@ -7,6 +7,7 @@ import type { IconName } from "@/components/ui/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { LogoSymbol } from "@/components/ui/Logo";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { applyTheme, useAppliedTheme } from "@/lib/theme";
 
@@ -50,30 +51,7 @@ export function Header() {
     <header className="site-header">
       <div className="container header-inner">
         <Link href="/" className="brand" aria-label="Ir al catálogo">
-          <svg
-            className="brand-mark"
-            viewBox="0 0 40 40"
-            width="40"
-            height="40"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <rect width="40" height="40" rx="10" fill="currentColor" />
-            <path
-              d="M20 9 30 14.5v11L20 31 10 25.5v-11Z"
-              fill="none"
-              stroke="var(--color-bg)"
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M10 14.5 20 20 30 14.5M20 20v11"
-              fill="none"
-              stroke="var(--color-bg)"
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <LogoSymbol className="brand-mark" />
         </Link>
         <nav aria-label="Principal" className="nav">
           {status === "authenticated" ? (

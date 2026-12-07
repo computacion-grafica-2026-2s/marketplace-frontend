@@ -1264,10 +1264,9 @@ h2 {
 }
 
 .footer-mark {
-  width: 0.55rem;
-  height: 0.55rem;
-  background: var(--color-accent);
-  border-radius: 2px;
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .footer-status {
