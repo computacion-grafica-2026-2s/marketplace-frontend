@@ -22,14 +22,14 @@ export function OrderHistory({ pageSize = ORDERS_PAGE_SIZE }: { pageSize?: numbe
 
   let content;
   if (state.status === "loading") {
-    content = <Spinner label="Loading orders" />;
+    content = <Spinner label="Cargando pedidos" />;
   } else if (state.status === "error") {
     content = (
       <div className="stack">
         <ErrorAlert error={state.error} />
         <div>
           <Button variant="secondary" onClick={state.reload}>
-            Try again
+            Reintentar
           </Button>
         </div>
       </div>
@@ -38,18 +38,18 @@ export function OrderHistory({ pageSize = ORDERS_PAGE_SIZE }: { pageSize?: numbe
     content =
       state.data.total > 0 ? (
         <div className="stack-sm">
-          <p>There are no orders on this page.</p>
+          <p>No hay pedidos en esta página.</p>
           <div>
             <Button variant="secondary" onClick={() => setPage(1)}>
-              Go to the first page
+              Ir a la primera página
             </Button>
           </div>
         </div>
       ) : (
         <div className="stack-sm">
-          <p>You have not confirmed any order yet.</p>
+          <p>Aún no has confirmado ningún pedido.</p>
           <p>
-            <Link href="/quotations">See your quotations</Link>
+            <Link href="/quotations">Ver tus cotizaciones</Link>
           </p>
         </div>
       );
@@ -57,14 +57,14 @@ export function OrderHistory({ pageSize = ORDERS_PAGE_SIZE }: { pageSize?: numbe
     const { items, total, page_size: size } = state.data;
     content = (
       <>
-        <ul className="quotation-list" aria-label="Orders">
+        <ul className="quotation-list" aria-label="Pedidos">
           {items.map((order) => (
             <li key={order.id} className="quotation-row">
               <div className="stack-sm">
                 <Link href={`/orders/${encodeURIComponent(order.id)}`} className="quotation-link">
-                  {order.product_name ?? "Order"}
+                  {order.product_name ?? "Pedido"}
                 </Link>
-                <span className="muted">Confirmed {formatDateTime(order.confirmed_at)}</span>
+                <span className="muted">Confirmado el {formatDateTime(order.confirmed_at)}</span>
               </div>
               <div className="quotation-meta">
                 {order.total_price ? (
@@ -77,23 +77,23 @@ export function OrderHistory({ pageSize = ORDERS_PAGE_SIZE }: { pageSize?: numbe
             </li>
           ))}
         </ul>
-        <nav className="pagination" aria-label="Pagination">
+        <nav className="pagination" aria-label="Paginación">
           <Button
             variant="secondary"
             onClick={() => setPage((current) => current - 1)}
             disabled={page <= 1}
           >
-            Previous
+            Anterior
           </Button>
           <span aria-live="polite">
-            Page {state.data.page} ({total} {total === 1 ? "order" : "orders"})
+            Página {state.data.page} ({total} {total === 1 ? "pedido" : "pedidos"})
           </span>
           <Button
             variant="secondary"
             onClick={() => setPage((current) => current + 1)}
             disabled={page * size >= total}
           >
-            Next
+            Siguiente
           </Button>
         </nav>
       </>
@@ -102,7 +102,7 @@ export function OrderHistory({ pageSize = ORDERS_PAGE_SIZE }: { pageSize?: numbe
 
   return (
     <div className="stack">
-      <h1>My orders</h1>
+      <h1>Mis pedidos</h1>
       {content}
     </div>
   );

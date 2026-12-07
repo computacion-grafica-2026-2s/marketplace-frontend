@@ -16,15 +16,15 @@ import { isTerminalStatus } from "@/lib/quotations/status";
 import { useResource } from "@/lib/useResource";
 import { StatusBadge } from "./StatusBadge";
 const STAGES = [
-  ["procurement", "Procurement"],
-  ["fabrication", "Fabrication"],
-  ["assembly", "Assembly"],
-  ["packaging", "Packaging"],
-  ["transportation", "Transportation"],
+  ["procurement", "Abastecimiento"],
+  ["fabrication", "Fabricación"],
+  ["assembly", "Ensamble"],
+  ["packaging", "Empaque"],
+  ["transportation", "Transporte"],
 ] as const;
 /** "1" is the only value that takes the singular. The value is compared as text, not as a number. */
 function workingDays(value: string): string {
-  return `${formatDecimal(value)} working ${value === "1" ? "day" : "days"}`;
+  return `${formatDecimal(value)} ${value === "1" ? "día hábil" : "días hábiles"}`;
 }
 export function Expiration({ quotation }: { quotation: Quotation }) {
   const now = useNow();
@@ -32,22 +32,22 @@ export function Expiration({ quotation }: { quotation: Quotation }) {
   const countdown = countdownUntil(quotation.expires_at, now);
   const expired = !accepted && (quotation.status === "EXPIRED" || countdown.expired);
   return (
-    <Card title="Validity">
+    <Card title="Vigencia">
       <dl className="definition-list">
-        <dt>{expired ? "Expired on" : "Expires on"}</dt>
+        <dt>{expired ? "Venció el" : "Vence el"}</dt>
         <dd>{formatDateTimeWithZone(quotation.expires_at)}</dd>
-        <dt>Status</dt>
+        <dt>Estado</dt>
         <dd>
           {expired ? (
             <span className="badge badge-neutral">
-              <span aria-hidden="true">–</span> Expired
+              <span aria-hidden="true">–</span> Vencida
             </span>
           ) : accepted ? (
-            "Accepted"
+            "Aceptada"
           ) : countdown.text ? (
-            <span>Expires in {countdown.text}</span>
+            <span>Vence en {countdown.text}</span>
           ) : (
-            "Valid"
+            "Vigente"
           )}
         </dd>
       </dl>
@@ -58,20 +58,20 @@ export function Estimate({ quotation }: { quotation: Quotation }) {
   const durations = quotation.stage_durations;
   const date = quotation.estimated_delivery_date;
   return (
-    <Card title="Delivery estimate">
+    <Card title="Estimación de entrega">
       {date ? (
         <p className="estimate-date">
-          Estimated delivery: <strong>{formatDateOnly(date)}</strong>
+          Entrega estimada: <strong>{formatDateOnly(date)}</strong>
         </p>
       ) : quotation.estimate_status === "PENDING" ? (
-        <p className="muted">The estimate is not ready yet.</p>
+        <p className="muted">La estimación aún no está lista.</p>
       ) : (
         <p>
-          <strong>Estimate unavailable</strong>
+          <strong>Estimación no disponible</strong>
         </p>
       )}
       {durations ? (
-        <dl className="definition-list" aria-label="Working days per stage">
+        <dl className="definition-list" aria-label="Días hábiles por etapa">
           {STAGES.map(([key, label]) => (
             <div className="definition-row" key={key}>
               <dt>{label}</dt>
@@ -93,21 +93,21 @@ export function Estimate({ quotation }: { quotation: Quotation }) {
 export function Price({ quotation }: { quotation: Quotation }) {
   const total = quotation.total_price;
   return (
-    <Card title="Price">
+    <Card title="Precio">
       {total ? (
         <>
           <p className="total-price">
-            <span className="sr-only">Total price: </span>
+            <span className="sr-only">Precio total: </span>
             {formatMoney(total.amount, total.currency)}
           </p>
           {quotation.price_breakdown.length > 0 ? (
             <table className="breakdown">
-              <caption className="sr-only">Price breakdown</caption>
+              <caption className="sr-only">Desglose del precio</caption>
               <thead>
                 <tr>
-                  <th scope="col">Item</th>
+                  <th scope="col">Concepto</th>
                   <th scope="col" className="amount">
-                    Amount
+                    Monto
                   </th>
                 </tr>
               </thead>
@@ -123,14 +123,14 @@ export function Price({ quotation }: { quotation: Quotation }) {
           ) : null}
         </>
       ) : (
-        <p className="muted">The price is not available yet.</p>
+        <p className="muted">El precio aún no está disponible.</p>
       )}
     </Card>
   );
 }
 export function ConfigurationCard({ rows }: { rows: ConfigurationRow[] }) {
   return (
-    <Card title="Configuration">
+    <Card title="Configuración">
       {rows.length > 0 ? (
         <dl className="definition-list">
           {rows.map((row) => (
@@ -141,7 +141,7 @@ export function ConfigurationCard({ rows }: { rows: ConfigurationRow[] }) {
           ))}
         </dl>
       ) : (
-        <p className="muted">No configuration values.</p>
+        <p className="muted">Sin valores de configuración.</p>
       )}
     </Card>
   );
@@ -157,29 +157,29 @@ function Body({
   return (
     <div className="stack">
       <p>
-        <Link href="/quotations">&larr; My quotations</Link>
+        <Link href="/quotations">&larr; Mis cotizaciones</Link>
       </p>
       <div className="detail-header">
-        <h1>{quotation.product?.name ?? "Quotation"}</h1>
+        <h1>{quotation.product?.name ?? "Cotización"}</h1>
         <StatusBadge status={quotation.status} />
       </div>
       {!isTerminalStatus(quotation.status) ? (
-        <Alert variant="info" title="We are still preparing this quotation">
+        <Alert variant="info" title="Aún estamos preparando esta cotización">
           <p>
             <Link href={`/quotations/${encodeURIComponent(quotation.id)}/progress`}>
-              See the progress
+              Ver el progreso
             </Link>
           </p>
         </Alert>
       ) : null}
       {quotation.status === "REQUIRES_REVIEW" ? (
-        <Alert variant="info" title="We are reviewing your request">
-          This quotation needs a manual review before it can be sent.
+        <Alert variant="info" title="Estamos revisando tu solicitud">
+          Esta cotización necesita una revisión manual antes de poder enviarse.
         </Alert>
       ) : null}
       {quotation.status === "FAILED" ? (
-        <Alert variant="error" title="We could not prepare this quotation">
-          Please request a new quotation from the product page.
+        <Alert variant="error" title="No pudimos preparar esta cotización">
+          Pide una nueva cotización desde la página del producto.
         </Alert>
       ) : null}
       <ConfigurationCard rows={rows} />
@@ -188,7 +188,7 @@ function Body({
       <Expiration quotation={quotation} />
       {quotation.order_id ? (
         <p>
-          <Link href={`/orders/${encodeURIComponent(quotation.order_id)}`}>View your order</Link>
+          <Link href={`/orders/${encodeURIComponent(quotation.order_id)}`}>Ver tu pedido</Link>
         </p>
       ) : null}
     </div>
@@ -208,27 +208,27 @@ export function QuotationDetail({ id }: { id: string }) {
     }
     return { quotation, definitions };
   });
-  if (state.status === "loading") return <Spinner label="Loading quotation" />;
+  if (state.status === "loading") return <Spinner label="Cargando cotización" />;
   if (state.status === "error") {
     const notFound = isApiError(state.error) && state.error.status === 404;
     return (
       <div className="stack">
         {notFound ? (
-          <Alert variant="error" title="Quotation not found">
-            This quotation does not exist or is not yours.
+          <Alert variant="error" title="Cotización no encontrada">
+            Esta cotización no existe o no es tuya.
           </Alert>
         ) : (
           <>
             <ErrorAlert error={state.error} />
             <div>
               <Button variant="secondary" onClick={state.reload}>
-                Try again
+                Reintentar
               </Button>
             </div>
           </>
         )}
         <p>
-          <Link href="/quotations">My quotations</Link>
+          <Link href="/quotations">Mis cotizaciones</Link>
         </p>
       </div>
     );

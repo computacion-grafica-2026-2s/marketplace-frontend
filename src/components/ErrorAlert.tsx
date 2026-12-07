@@ -4,13 +4,15 @@ import { Alert } from "@/components/ui/Alert";
 /** Renders an API error: the safe message, field details and the correlation id for support. */
 export function ErrorAlert({ error }: { error: unknown }) {
   if (!isApiError(error)) {
-    return <Alert variant="error">Something went wrong. Please try again.</Alert>;
+    return <Alert variant="error">Algo salió mal. Inténtalo de nuevo.</Alert>;
   }
   const details = error.details.filter((d) => d.issue);
   return (
     <Alert variant="error">
       <p>{error.message}</p>
-      {error.retryAfterSeconds ? <p>Try again in {error.retryAfterSeconds} seconds.</p> : null}
+      {error.retryAfterSeconds ? (
+        <p>Inténtalo de nuevo en {error.retryAfterSeconds} segundos.</p>
+      ) : null}
       {details.length > 0 ? (
         <ul className="alert-list">
           {details.map((d, index) => (
@@ -23,7 +25,7 @@ export function ErrorAlert({ error }: { error: unknown }) {
       ) : null}
       {error.correlationId ? (
         <p className="alert-ref">
-          Reference: <code>{error.correlationId}</code>
+          Referencia: <code>{error.correlationId}</code>
         </p>
       ) : null}
     </Alert>

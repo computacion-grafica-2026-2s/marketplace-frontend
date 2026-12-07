@@ -7,14 +7,14 @@ export default function AccountPage() {
   const { user } = useAuth();
   return (
     <div className="stack">
-      <h1>Account</h1>
+      <h1>Cuenta</h1>
       <Card>
         <dl className="definition-list">
-          <dt>Name</dt>
+          <dt>Nombre</dt>
           <dd>{user?.name}</dd>
-          <dt>Email</dt>
+          <dt>Correo electrónico</dt>
           <dd>{user?.email}</dd>
-          <dt>Role</dt>
+          <dt>Rol</dt>
           <dd>{user?.role}</dd>
         </dl>
       </Card>

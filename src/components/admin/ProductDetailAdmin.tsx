@@ -22,6 +22,12 @@ import { useResource } from "@/lib/useResource";
 import { extractFieldErrors } from "./adminErrors";
 import { ConfirmDialog } from "./ConfirmDialog";
 
+const DELETE_KIND_LABELS = {
+  parameter: "el parámetro",
+  operation: "la operación",
+  dependency: "la dependencia",
+} as const;
+
 export function ProductDetailAdmin({ productId }: { productId: string }) {
   const [prodReloadKey, setProdReloadKey] = useState(0);
   const [structReloadKey, setStructReloadKey] = useState(0);
@@ -32,7 +38,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
     getProductionStructure(productId, signal),
   );
 
-  // Add parameter state
+  // Agregar parámetro state
   const [pName, setPName] = useState("");
   const [pDisplay, setPDisplay] = useState("");
   const [pInventor, setPInventor] = useState("");
@@ -46,7 +52,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
   const [pBusy, setPBusy] = useState(false);
   const [pError, setPError] = useState<unknown>(null);
 
-  // Add operation state
+  // Agregar operación state
   const [opName, setOpName] = useState("");
   const [opType, setOpType] = useState<"FABRICATION" | "ASSEMBLY" | "PACKAGING" | "TRANSPORTATION">(
     "ASSEMBLY",
@@ -56,7 +62,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
   const [opBusy, setOpBusy] = useState(false);
   const [opError, setOpError] = useState<unknown>(null);
 
-  // Add dependency state
+  // Agregar dependencia state
   const [predId, setPredId] = useState("");
   const [succId, setSuccId] = useState("");
   const [depBusy, setDepBusy] = useState(false);
@@ -212,39 +218,39 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
       : product.previous?.id === productId
         ? product.previous
         : undefined;
-  if (!prod) return <Spinner label="Loading product" />;
+  if (!prod) return <Spinner label="Cargando producto" />;
 
   return (
     <div className="stack">
       <div className="row-actions">
-        <Link href="/admin/products">← All products</Link>
+        <Link href="/admin/products">← Todos los productos</Link>
       </div>
       <div className="row-actions">
         <h1>
           {prod.name} (<span className="mono">{prod.code}</span>)
         </h1>
         <Button variant="secondary" onClick={handleToggleActive} loading={toggleBusy}>
-          {prod.is_active ? "Deactivate" : "Activate"}
+          {prod.is_active ? "Desactivar" : "Activar"}
         </Button>
       </div>
       {toggleError ? <ErrorAlert error={toggleError} /> : null}
       {deleteError ? <ErrorAlert error={deleteError} /> : null}
 
-      <Card title="Parameters">
+      <Card title="Parámetros">
         <div className="stack">
           {prod.parameters.length === 0 ? (
-            <p className="muted">No parameters defined yet.</p>
+            <p className="muted">Aún no hay parámetros definidos.</p>
           ) : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Display name</th>
-                    <th>Type</th>
-                    <th>Limits</th>
-                    <th>Default</th>
-                    <th>Action</th>
+                    <th>Nombre</th>
+                    <th>Nombre visible</th>
+                    <th>Tipo</th>
+                    <th>Límites</th>
+                    <th>Predeterminado</th>
+                    <th>Acción</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -254,7 +260,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                       <td>{p.display_name}</td>
                       <td>{p.data_type}</td>
                       <td className="num">
-                        {p.min_value ?? "—"} .. {p.max_value ?? "—"} (step {p.step_value ?? "—"})
+                        {p.min_value ?? "—"} .. {p.max_value ?? "—"} (paso {p.step_value ?? "—"})
                       </td>
                       <td className="num">
                         {p.default_value !== null && p.default_value !== undefined
@@ -268,7 +274,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                             setDeleteTarget({ kind: "parameter", id: p.id, label: p.name })
                           }
                         >
-                          Delete
+                          Eliminar
                         </Button>
                       </td>
                     </tr>
@@ -280,14 +286,14 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
 
           <form onSubmit={handleAddParameter} className="form-grid" noValidate>
             <Input
-              label="Parameter name"
+              label="Nombre del parámetro"
               value={pName}
               onChange={(e) => setPName(e.target.value)}
               required
               error={pErrors.name}
             />
             <Input
-              label="Display name"
+              label="Nombre visible"
               value={pDisplay}
               onChange={(e) => setPDisplay(e.target.value)}
               required
@@ -295,7 +301,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
             />
             <div className="field">
               <label className="field-label" htmlFor="new-param-type">
-                Data type
+                Tipo de dato
               </label>
               <select
                 id="new-param-type"
@@ -315,28 +321,28 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
             {pType === "NUMBER" || pType === "INTEGER" ? (
               <>
                 <Input
-                  label="Min"
+                  label="Mínimo"
                   value={pMin}
                   onChange={(e) => setPMin(e.target.value)}
                   inputMode="decimal"
                   error={pErrors.min_value}
                 />
                 <Input
-                  label="Max"
+                  label="Máximo"
                   value={pMax}
                   onChange={(e) => setPMax(e.target.value)}
                   inputMode="decimal"
                   error={pErrors.max_value}
                 />
                 <Input
-                  label="Step"
+                  label="Paso"
                   value={pStep}
                   onChange={(e) => setPStep(e.target.value)}
                   inputMode="decimal"
                   error={pErrors.step_value}
                 />
                 <Input
-                  label="Unit"
+                  label="Unidad"
                   value={pUnit}
                   onChange={(e) => setPUnit(e.target.value)}
                   error={pErrors.unit}
@@ -345,11 +351,11 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
             ) : null}
             {pType === "ENUM" ? (
               <Input
-                label="Options"
+                label="Opciones"
                 value={pOptions}
                 onChange={(e) => setPOptions(e.target.value)}
-                placeholder="oak=Oak, pine=Pine"
-                hint="Comma-separated value=Label pairs. The label defaults to the value."
+                placeholder="roble=Roble, pino=Pino"
+                hint="Pares valor=Etiqueta separados por comas. La etiqueta usa el valor si se omite."
                 required
                 error={pErrors.options}
               />
@@ -357,7 +363,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
             {pType === "BOOLEAN" ? (
               <div className="field">
                 <label className="field-label" htmlFor="new-param-default">
-                  Default
+                  Predeterminado
                 </label>
                 <select
                   id="new-param-default"
@@ -366,7 +372,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                   onChange={(e) => setPDefault(e.target.value)}
                   aria-invalid={pErrors.default_value ? true : undefined}
                 >
-                  <option value="">No default</option>
+                  <option value="">Sin valor predeterminado</option>
                   <option value="true">true</option>
                   <option value="false">false</option>
                 </select>
@@ -376,22 +382,22 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               </div>
             ) : (
               <Input
-                label="Default"
+                label="Predeterminado"
                 value={pDefault}
                 onChange={(e) => setPDefault(e.target.value)}
-                hint={pType === "ENUM" ? "One of the option values." : undefined}
+                hint={pType === "ENUM" ? "Uno de los valores de las opciones." : undefined}
                 error={pErrors.default_value}
               />
             )}
             <Input
-              label="Inventor parameter"
+              label="Parámetro de Inventor"
               value={pInventor}
               onChange={(e) => setPInventor(e.target.value)}
               error={pErrors.inventor_parameter_name}
             />
             <div className="row-actions">
               <Button type="submit" loading={pBusy}>
-                Add parameter
+                Agregar parámetro
               </Button>
             </div>
           </form>
@@ -399,9 +405,9 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
         </div>
       </Card>
 
-      <Card title="Production structure (DAG & operations)">
+      <Card title="Estructura de producción (DAG y operaciones)">
         {structure.status === "loading" ? (
-          <Spinner label="Loading production structure" />
+          <Spinner label="Cargando estructura de producción" />
         ) : structure.status === "error" ? (
           <ErrorAlert error={structure.error} />
         ) : (
@@ -410,11 +416,11 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Operation</th>
-                    <th>Type</th>
-                    <th>Source</th>
-                    <th>Duration (days)</th>
-                    <th>Action</th>
+                    <th>Operación</th>
+                    <th>Tipo</th>
+                    <th>Origen</th>
+                    <th>Duración (días)</th>
+                    <th>Acción</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -431,7 +437,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                             setDeleteTarget({ kind: "operation", id: op.id, label: op.name })
                           }
                         >
-                          Delete
+                          Eliminar
                         </Button>
                       </td>
                     </tr>
@@ -442,7 +448,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
 
             <form onSubmit={handleAddOperation} className="form-grid" noValidate>
               <Input
-                label="Operation name"
+                label="Nombre de la operación"
                 value={opName}
                 onChange={(e) => setOpName(e.target.value)}
                 required
@@ -450,7 +456,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               />
               <div className="field">
                 <label className="field-label" htmlFor="op-type">
-                  Operation type
+                  Tipo de operación
                 </label>
                 <select
                   id="op-type"
@@ -470,7 +476,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="op-source">
-                  Duration source
+                  Origen de la duración
                 </label>
                 <select
                   id="op-source"
@@ -484,7 +490,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               </div>
               {opSource === "FIXED" ? (
                 <Input
-                  label="Duration (days)"
+                  label="Duración (días)"
                   value={opDuration}
                   onChange={(e) => setOpDuration(e.target.value)}
                   error={opErrors.duration_days}
@@ -492,21 +498,21 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               ) : null}
               <div className="row-actions">
                 <Button type="submit" loading={opBusy}>
-                  Add operation
+                  Agregar operación
                 </Button>
               </div>
             </form>
             {opError ? <ErrorAlert error={opError} /> : null}
 
-            <h3>Dependencies</h3>
+            <h3>Dependencias</h3>
             {structure.data.dependencies.length > 0 ? (
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Predecessor</th>
-                      <th>Successor</th>
-                      <th>Action</th>
+                      <th>Predecesora</th>
+                      <th>Sucesora</th>
+                      <th>Acción</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -532,7 +538,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                                 })
                               }
                             >
-                              Delete
+                              Eliminar
                             </Button>
                           </td>
                         </tr>
@@ -542,13 +548,13 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                 </table>
               </div>
             ) : (
-              <p className="muted">No dependencies yet.</p>
+              <p className="muted">Aún no hay dependencias.</p>
             )}
 
             <form onSubmit={handleAddDependency} className="form-grid">
               <div className="field">
                 <label className="field-label" htmlFor="pred-op">
-                  Predecessor
+                  Predecesora
                 </label>
                 <select
                   id="pred-op"
@@ -556,7 +562,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                   value={predId}
                   onChange={(e) => setPredId(e.target.value)}
                 >
-                  <option value="">Select operation</option>
+                  <option value="">Selecciona una operación</option>
                   {structure.data.operations.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
@@ -566,7 +572,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               </div>
               <div className="field">
                 <label className="field-label" htmlFor="succ-op">
-                  Successor
+                  Sucesora
                 </label>
                 <select
                   id="succ-op"
@@ -574,7 +580,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
                   value={succId}
                   onChange={(e) => setSuccId(e.target.value)}
                 >
-                  <option value="">Select operation</option>
+                  <option value="">Selecciona una operación</option>
                   {structure.data.operations.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
@@ -584,7 +590,7 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
               </div>
               <div className="row-actions">
                 <Button type="submit" loading={depBusy} disabled={!predId || !succId}>
-                  Add dependency
+                  Agregar dependencia
                 </Button>
               </div>
             </form>
@@ -595,13 +601,13 @@ export function ProductDetailAdmin({ productId }: { productId: string }) {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="Confirm deletion"
+        title="Confirmar eliminación"
         message={
           deleteTarget
-            ? `Delete ${deleteTarget.kind} "${deleteTarget.label}"? This action is audited and cannot be undone.`
+            ? `¿Seguro que quieres eliminar ${DELETE_KIND_LABELS[deleteTarget.kind]} "${deleteTarget.label}"? Esta acción queda registrada en la auditoría y no se puede deshacer.`
             : ""
         }
-        confirmLabel="Delete"
+        confirmLabel="Eliminar"
         busy={deleteBusy}
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}

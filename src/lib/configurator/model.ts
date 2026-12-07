@@ -65,41 +65,41 @@ export function buildConfiguration(
   return config;
 }
 const MESSAGES: Record<string, string> = {
-  REQUIRED: "This field is required.",
-  WRONG_TYPE: "This value has the wrong type.",
-  NOT_INTEGER: "Enter a whole number.",
-  OUT_OF_RANGE: "This value is outside the allowed range.",
-  NOT_IN_STEP: "This value does not match the allowed increment.",
-  INVALID_OPTION: "Choose one of the listed options.",
-  UNKNOWN_PARAMETER: "This parameter is not part of the product.",
+  REQUIRED: "Este campo es obligatorio.",
+  WRONG_TYPE: "Este valor no tiene el tipo correcto.",
+  NOT_INTEGER: "Ingresa un número entero.",
+  OUT_OF_RANGE: "Este valor está fuera del rango permitido.",
+  NOT_IN_STEP: "Este valor no coincide con el incremento permitido.",
+  INVALID_OPTION: "Elige una de las opciones de la lista.",
+  UNKNOWN_PARAMETER: "Este parámetro no forma parte del producto.",
 };
 /** Fallback text when the server sends no message. The server message is preferred. */
 export function messageForCode(code: string): string {
-  return MESSAGES[code] ?? "This value is not valid.";
+  return MESSAGES[code] ?? "Este valor no es válido.";
 }
 function limitText(def: ProductParameter): string {
   const unit = def.unit ? ` ${def.unit}` : "";
   const { min_value: min, max_value: max } = def;
   if (min != null && max != null) {
-    return `Enter a value from ${formatDecimal(min)} to ${formatDecimal(max)}${unit}.`;
+    return `Ingresa un valor de ${formatDecimal(min)} a ${formatDecimal(max)}${unit}.`;
   }
-  if (min != null) return `Enter a value of at least ${formatDecimal(min)}${unit}.`;
-  if (max != null) return `Enter a value of at most ${formatDecimal(max)}${unit}.`;
+  if (min != null) return `Ingresa un valor de al menos ${formatDecimal(min)}${unit}.`;
+  if (max != null) return `Ingresa un valor de como máximo ${formatDecimal(max)}${unit}.`;
   return messageForCode("OUT_OF_RANGE");
 }
 function clientMessage(def: ProductParameter, code: string): string {
   const unit = def.unit ? ` ${def.unit}` : "";
   switch (code) {
     case "WRONG_TYPE":
-      if (isNumeric(def)) return "Enter a number, for example 12.5.";
-      if (def.data_type === "BOOLEAN") return "Choose on or off.";
+      if (isNumeric(def)) return "Ingresa un número, por ejemplo 12.5.";
+      if (def.data_type === "BOOLEAN") return "Elige activado o desactivado.";
       return messageForCode(code);
     case "OUT_OF_RANGE":
       return limitText(def);
     case "NOT_IN_STEP": {
       const step = def.step_value != null ? formatDecimal(def.step_value) : "";
-      const from = def.min_value != null ? ` from ${formatDecimal(def.min_value)}` : "";
-      return `Use steps of ${step}${unit}${from}.`;
+      const from = def.min_value != null ? ` desde ${formatDecimal(def.min_value)}` : "";
+      return `Usa incrementos de ${step}${unit}${from}.`;
     }
     default:
       return messageForCode(code);

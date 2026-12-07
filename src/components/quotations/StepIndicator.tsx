@@ -7,7 +7,7 @@ import { PROGRESS_STEPS, progressStepIndex } from "@/lib/quotations/status";
 export function StepIndicator({ status }: { status: QuotationStatusValue }) {
   const current = progressStepIndex(status);
   return (
-    <ol className="steps" aria-label="Quotation progress">
+    <ol className="steps" aria-label="Progreso de la cotización">
       {PROGRESS_STEPS.map((step, index) => {
         // SENT is the last step: when it is reached every step is done.
         const done = index < current || (index === current && status === "SENT");
@@ -25,7 +25,7 @@ export function StepIndicator({ status }: { status: QuotationStatusValue }) {
             <span>
               {step.label}
               <span className="sr-only">
-                {done ? " (completed)" : active ? " (in progress)" : " (not started)"}
+                {done ? " (completado)" : active ? " (en curso)" : " (pendiente)"}
               </span>
             </span>
           </li>

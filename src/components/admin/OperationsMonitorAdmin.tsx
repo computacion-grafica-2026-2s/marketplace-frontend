@@ -54,25 +54,27 @@ export function OperationsMonitorAdmin() {
 
   return (
     <div className="stack">
-      <h1>Jobs, reconciliation &amp; audit log</h1>
+      <h1>Trabajos, conciliación y registro de auditoría</h1>
 
-      <Card title="Stock reconciliation report">
+      <Card title="Reporte de conciliación de inventario">
         {reconciliation.status === "loading" ? (
-          <Spinner label="Running stock reconciliation" />
+          <Spinner label="Ejecutando conciliación de inventario" />
         ) : reconciliation.status === "error" ? (
           <ErrorAlert error={reconciliation.error} />
         ) : (
           <div className="stack-sm">
             <div className="row-actions">
-              <p className="muted">Checked at {formatDateTime(reconciliation.data.checked_at)}</p>
+              <p className="muted">
+                Verificado el {formatDateTime(reconciliation.data.checked_at)}
+              </p>
               <Button variant="secondary" onClick={reconciliation.reload}>
-                Run check again
+                Verificar de nuevo
               </Button>
             </div>
             {reconciliation.data.ok ? (
-              <Alert variant="success" title="All materials consistent">
+              <Alert variant="success" title="Todos los materiales son consistentes">
                 <p>
-                  Every material&apos;s reserved quantity equals the sum of active reservations.
+                  La cantidad reservada de cada material es igual a la suma de las reservas activas.
                 </p>
               </Alert>
             ) : (
@@ -81,8 +83,8 @@ export function OperationsMonitorAdmin() {
                   <thead>
                     <tr>
                       <th>Material</th>
-                      <th>Reserved</th>
-                      <th>Active sum</th>
+                      <th>Reservado</th>
+                      <th>Suma activa</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -101,11 +103,11 @@ export function OperationsMonitorAdmin() {
         )}
       </Card>
 
-      <Card title="Job monitor">
+      <Card title="Monitor de trabajos">
         <div className="stack">
           <div className="row-actions">
             <label className="field-label" htmlFor="job-status-filter">
-              Job status
+              Estado del trabajo
             </label>
             <select
               id="job-status-filter"
@@ -116,7 +118,7 @@ export function OperationsMonitorAdmin() {
                 setJobPage(1);
               }}
             >
-              <option value="">All</option>
+              <option value="">Todos</option>
               <option value="PENDING">PENDING</option>
               <option value="PROCESSING">PROCESSING</option>
               <option value="SUCCEEDED">SUCCEEDED</option>
@@ -126,15 +128,15 @@ export function OperationsMonitorAdmin() {
           </div>
           {retryError ? <ErrorAlert error={retryError} /> : null}
           {jobs.status === "loading" ? (
-            <Spinner label="Loading jobs" />
+            <Spinner label="Cargando trabajos" />
           ) : jobs.status === "error" ? (
             <ErrorAlert error={jobs.error} />
           ) : jobs.data.items.length === 0 ? (
             <div className="row-actions">
-              <p className="muted">No jobs found.</p>
+              <p className="muted">No se encontraron trabajos.</p>
               {jobPage > 1 ? (
                 <Button variant="secondary" onClick={() => setJobPage(1)}>
-                  Back to first page
+                  Volver a la primera página
                 </Button>
               ) : null}
             </div>
@@ -144,13 +146,13 @@ export function OperationsMonitorAdmin() {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Type</th>
-                      <th>Worker</th>
-                      <th>Status</th>
-                      <th>Attempts</th>
-                      <th>Last error</th>
-                      <th>Updated</th>
-                      <th>Action</th>
+                      <th>Tipo</th>
+                      <th>Procesador</th>
+                      <th>Estado</th>
+                      <th>Intentos</th>
+                      <th>Último error</th>
+                      <th>Actualizado</th>
+                      <th>Acción</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -167,7 +169,7 @@ export function OperationsMonitorAdmin() {
                         <td>
                           {job.status === "DEAD" || job.status === "FAILED" ? (
                             <Button variant="secondary" onClick={() => setRetryId(job.id)}>
-                              Retry
+                              Reintentar
                             </Button>
                           ) : null}
                         </td>
@@ -182,17 +184,17 @@ export function OperationsMonitorAdmin() {
                   onClick={() => setJobPage((p) => p - 1)}
                   disabled={jobPage <= 1}
                 >
-                  Previous
+                  Anterior
                 </Button>
                 <span>
-                  Page {jobs.data.page} ({jobs.data.total} jobs)
+                  Página {jobs.data.page} ({jobs.data.total} trabajos)
                 </span>
                 <Button
                   variant="secondary"
                   onClick={() => setJobPage((p) => p + 1)}
                   disabled={jobPage * jobs.data.page_size >= jobs.data.total}
                 >
-                  Next
+                  Siguiente
                 </Button>
               </div>
             </>
@@ -200,23 +202,23 @@ export function OperationsMonitorAdmin() {
         </div>
       </Card>
 
-      <Card title="Admin audit log">
+      <Card title="Registro de auditoría de administración">
         {audit.status === "loading" ? (
-          <Spinner label="Loading audit log" />
+          <Spinner label="Cargando registro de auditoría" />
         ) : audit.status === "error" ? (
           <ErrorAlert error={audit.error} />
         ) : audit.data.items.length === 0 ? (
-          <p className="muted">No audit entries recorded yet.</p>
+          <p className="muted">Aún no hay entradas de auditoría registradas.</p>
         ) : (
           <div className="stack">
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>When</th>
-                    <th>Action</th>
-                    <th>Entity</th>
-                    <th>Entity ID</th>
+                    <th>Cuándo</th>
+                    <th>Acción</th>
+                    <th>Entidad</th>
+                    <th>ID de entidad</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -237,17 +239,17 @@ export function OperationsMonitorAdmin() {
                 onClick={() => setAuditPage((p) => p - 1)}
                 disabled={auditPage <= 1}
               >
-                Previous
+                Anterior
               </Button>
               <span>
-                Page {audit.data.page} ({audit.data.total} entries)
+                Página {audit.data.page} ({audit.data.total} entradas)
               </span>
               <Button
                 variant="secondary"
                 onClick={() => setAuditPage((p) => p + 1)}
                 disabled={auditPage * audit.data.page_size >= audit.data.total}
               >
-                Next
+                Siguiente
               </Button>
             </div>
           </div>
@@ -256,9 +258,9 @@ export function OperationsMonitorAdmin() {
 
       <ConfirmDialog
         open={retryId !== null}
-        title="Retry job"
-        message="Reset this job to PENDING with attempts set to 0?"
-        confirmLabel="Retry job"
+        title="Reintentar trabajo"
+        message="¿Seguro que quieres reencolar este trabajo como PENDING con los intentos en 0?"
+        confirmLabel="Reencolar trabajo"
         busy={retryBusy}
         onConfirm={confirmRetry}
         onCancel={() => setRetryId(null)}

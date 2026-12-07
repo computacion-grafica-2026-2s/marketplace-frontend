@@ -19,10 +19,10 @@ function rangeHint(def: ProductParameter): string | undefined {
   const parts: string[] = [];
   const unit = def.unit ? ` ${def.unit}` : "";
   if (def.min_value != null && def.max_value != null) {
-    parts.push(`${formatDecimal(def.min_value)} to ${formatDecimal(def.max_value)}${unit}`);
-  } else if (def.min_value != null) parts.push(`min ${formatDecimal(def.min_value)}${unit}`);
-  else if (def.max_value != null) parts.push(`max ${formatDecimal(def.max_value)}${unit}`);
-  if (def.step_value != null) parts.push(`step ${formatDecimal(def.step_value)}${unit}`);
+    parts.push(`${formatDecimal(def.min_value)} a ${formatDecimal(def.max_value)}${unit}`);
+  } else if (def.min_value != null) parts.push(`mín. ${formatDecimal(def.min_value)}${unit}`);
+  else if (def.max_value != null) parts.push(`máx. ${formatDecimal(def.max_value)}${unit}`);
+  if (def.step_value != null) parts.push(`paso ${formatDecimal(def.step_value)}${unit}`);
   return parts.length ? parts.join(", ") : undefined;
 }
 function Shell({
@@ -113,7 +113,7 @@ export function ParameterField({
           {...a11y}
         >
           {def.is_required && typeof value === "string" && value !== "" ? null : (
-            <option value="">{def.is_required ? "Select an option" : "Not set"}</option>
+            <option value="">{def.is_required ? "Selecciona una opción" : "Sin definir"}</option>
           )}
           {typeof value === "string" &&
           value !== "" &&
@@ -166,7 +166,7 @@ export function ParameterField({
         <input
           type="range"
           className="slider"
-          aria-label={`${def.display_name} slider`}
+          aria-label={`Control deslizante de ${def.display_name}`}
           min={def.min_value ?? undefined}
           max={def.max_value ?? undefined}
           step={def.step_value ?? undefined}

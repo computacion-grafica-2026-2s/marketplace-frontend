@@ -42,14 +42,14 @@ export function LoginForm() {
 
   return (
     <Card className="auth-card">
-      <h1>Log in</h1>
+      <h1>Iniciar sesión</h1>
       <form onSubmit={onSubmit} className="stack" noValidate={false}>
         {justRegistered ? (
-          <Alert variant="success">Account created. Log in to continue.</Alert>
+          <Alert variant="success">Cuenta creada. Inicia sesión para continuar.</Alert>
         ) : null}
         {error ? <ErrorAlert error={error} /> : null}
         <Input
-          label="Email"
+          label="Correo electrónico"
           type="email"
           name="email"
           autoComplete="email"
@@ -58,7 +58,7 @@ export function LoginForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
         <Input
-          label="Password"
+          label="Contraseña"
           type="password"
           name="password"
           autoComplete="current-password"
@@ -67,11 +67,11 @@ export function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <Button type="submit" loading={submitting}>
-          Log in
+          Iniciar sesión
         </Button>
       </form>
       <p className="muted">
-        No account yet? <Link href="/register">Register</Link>
+        ¿Aún no tienes cuenta? <Link href="/register">Regístrate</Link>
       </p>
     </Card>
   );

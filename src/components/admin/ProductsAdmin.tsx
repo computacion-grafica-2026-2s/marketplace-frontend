@@ -55,12 +55,12 @@ export function ProductsAdmin() {
 
   return (
     <div className="stack">
-      <h1>Products &amp; parameters</h1>
+      <h1>Productos y parámetros</h1>
 
-      <Card title="Create product (inactive by default)">
+      <Card title="Crear producto (inactivo por defecto)">
         <form onSubmit={handleCreate} className="form-grid" noValidate>
           <Input
-            label="Code"
+            label="Código"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="NEW_DESK"
@@ -68,16 +68,16 @@ export function ProductsAdmin() {
             error={fieldErrors.code}
           />
           <Input
-            label="Name"
+            label="Nombre"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Study desk"
+            placeholder="Escritorio de estudio"
             required
             error={fieldErrors.name}
           />
           <div className="field">
             <label className="field-label" htmlFor="prod-type">
-              Product type
+              Tipo de producto
             </label>
             <select
               id="prod-type"
@@ -90,20 +90,20 @@ export function ProductsAdmin() {
             </select>
           </div>
           <Input
-            label="Inventor template ID (optional)"
+            label="ID de plantilla de Inventor (opcional)"
             value={templateId}
             onChange={(e) => setTemplateId(e.target.value)}
             error={fieldErrors.inventor_template_id}
           />
           <Input
-            label="Inventor template version (optional)"
+            label="Versión de plantilla de Inventor (opcional)"
             value={templateVersion}
             onChange={(e) => setTemplateVersion(e.target.value)}
             error={fieldErrors.inventor_template_version}
           />
           <div className="row-actions">
             <Button type="submit" loading={busy}>
-              Create product
+              Crear producto
             </Button>
           </div>
         </form>
@@ -111,7 +111,7 @@ export function ProductsAdmin() {
       </Card>
 
       {products.status === "loading" ? (
-        <Spinner label="Loading products" />
+        <Spinner label="Cargando productos" />
       ) : products.status === "error" ? (
         <ErrorAlert error={products.error} />
       ) : (
@@ -120,12 +120,12 @@ export function ProductsAdmin() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>Template</th>
-                  <th>Status</th>
-                  <th>Manage</th>
+                  <th>Código</th>
+                  <th>Nombre</th>
+                  <th>Tipo</th>
+                  <th>Plantilla</th>
+                  <th>Estado</th>
+                  <th>Gestionar</th>
                 </tr>
               </thead>
               <tbody>
@@ -139,10 +139,10 @@ export function ProductsAdmin() {
                         ? `${prod.inventor_template_id}@${prod.inventor_template_version ?? "?"}`
                         : "—"}
                     </td>
-                    <td>{prod.is_active ? "Active" : "Inactive"}</td>
+                    <td>{prod.is_active ? "Activo" : "Inactivo"}</td>
                     <td>
                       <Link href={`/admin/products/${encodeURIComponent(prod.id)}`}>
-                        Parameters &amp; structure
+                        Parámetros y estructura
                       </Link>
                     </td>
                   </tr>
@@ -153,17 +153,17 @@ export function ProductsAdmin() {
 
           <div className="pagination">
             <Button variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
-              Previous
+              Anterior
             </Button>
             <span>
-              Page {products.data.page} ({products.data.total} products)
+              Página {products.data.page} ({products.data.total} productos)
             </span>
             <Button
               variant="secondary"
               onClick={() => setPage((p) => p + 1)}
               disabled={page * products.data.page_size >= products.data.total}
             >
-              Next
+              Siguiente
             </Button>
           </div>
         </>

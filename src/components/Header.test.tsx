@@ -21,7 +21,7 @@ function renderHeader() {
 
 function expectBrand() {
   const banner = screen.getByRole("banner");
-  const brand = within(banner).getByRole("link", { name: "Go to catalog" });
+  const brand = within(banner).getByRole("link", { name: "Ir al catálogo" });
   expect(brand).toHaveAttribute("href", "/");
   expect(brand.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   expect(banner).not.toHaveTextContent(/marketplace/i);
@@ -31,16 +31,16 @@ describe("Header brand", () => {
   it("shows a logo link to the catalog for anonymous users", async () => {
     server.use(...authHandlers(createState({ refreshValid: false })));
     renderHeader();
-    expect(await screen.findByRole("link", { name: "Log in" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
     expectBrand();
   });
 
   it("keeps the logo link separate from the Home link when signed in", async () => {
     server.use(...authHandlers(createState({ refreshValid: true })));
     renderHeader();
-    expect(await screen.findByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
     expectBrand();
-    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("aria-current", "page");
   });
 
   it("alterna entre los temas oscuro y claro en escala de grises", async () => {

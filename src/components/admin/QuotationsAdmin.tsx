@@ -53,7 +53,7 @@ export function QuotationsAdmin() {
     setActionSuccess(null);
     try {
       await recalculateQuotation(recalcTarget);
-      setActionSuccess(`Recalculation queued for quotation ${recalcTarget}.`);
+      setActionSuccess(`Recálculo en cola para la cotización ${recalcTarget}.`);
       setRecalcTarget(null);
       setReloadKey((k) => k + 1);
       if (detail?.id === recalcTarget) await openDetail(recalcTarget);
@@ -67,11 +67,11 @@ export function QuotationsAdmin() {
 
   return (
     <div className="stack">
-      <h1>Quotations review</h1>
+      <h1>Revisión de cotizaciones</h1>
 
       <div className="row-actions">
         <label className="field-label" htmlFor="quot-status-filter">
-          Status filter
+          Filtrar por estado
         </label>
         <select
           id="quot-status-filter"
@@ -83,7 +83,7 @@ export function QuotationsAdmin() {
           }}
         >
           <option value="REQUIRES_REVIEW">REQUIRES_REVIEW</option>
-          <option value="">All statuses</option>
+          <option value="">Todos los estados</option>
           <option value="PENDING">PENDING</option>
           <option value="CALCULATING">CALCULATING</option>
           <option value="GENERATING_CAD">GENERATING_CAD</option>
@@ -97,7 +97,7 @@ export function QuotationsAdmin() {
       </div>
 
       {actionSuccess ? (
-        <Alert variant="success" title="Recalculation queued">
+        <Alert variant="success" title="Recálculo en cola">
           <p>{actionSuccess}</p>
         </Alert>
       ) : null}
@@ -105,15 +105,15 @@ export function QuotationsAdmin() {
       {detailError ? <ErrorAlert error={detailError} /> : null}
 
       {quotations.status === "loading" ? (
-        <Spinner label="Loading quotations" />
+        <Spinner label="Cargando cotizaciones" />
       ) : quotations.status === "error" ? (
         <ErrorAlert error={quotations.error} />
       ) : quotations.data.items.length === 0 ? (
         <div className="row-actions">
-          <p className="muted">No quotations match this filter.</p>
+          <p className="muted">Ninguna cotización coincide con este filtro.</p>
           {page > 1 ? (
             <Button variant="secondary" onClick={() => setPage(1)}>
-              Back to first page
+              Volver a la primera página
             </Button>
           ) : null}
         </div>
@@ -124,12 +124,12 @@ export function QuotationsAdmin() {
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Product</th>
-                  <th>Customer</th>
-                  <th>Status</th>
-                  <th>Price</th>
-                  <th>Failure</th>
-                  <th>Actions</th>
+                  <th>Producto</th>
+                  <th>Cliente</th>
+                  <th>Estado</th>
+                  <th>Precio</th>
+                  <th>Falla</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,10 +150,10 @@ export function QuotationsAdmin() {
                     <td>
                       <div className="row-actions">
                         <Button variant="secondary" onClick={() => openDetail(item.id)}>
-                          Inspect
+                          Inspeccionar
                         </Button>
                         {item.status === "REQUIRES_REVIEW" ? (
-                          <Button onClick={() => setRecalcTarget(item.id)}>Recalculate</Button>
+                          <Button onClick={() => setRecalcTarget(item.id)}>Recalcular</Button>
                         ) : null}
                       </div>
                     </td>
@@ -165,39 +165,39 @@ export function QuotationsAdmin() {
 
           <div className="pagination">
             <Button variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
-              Previous
+              Anterior
             </Button>
             <span>
-              Page {quotations.data.page} ({quotations.data.total} quotations)
+              Página {quotations.data.page} ({quotations.data.total} cotizaciones)
             </span>
             <Button
               variant="secondary"
               onClick={() => setPage((p) => p + 1)}
               disabled={page * quotations.data.page_size >= quotations.data.total}
             >
-              Next
+              Siguiente
             </Button>
           </div>
         </>
       )}
 
       {detail ? (
-        <Card title={`Quotation detail — ${detail.id}`}>
+        <Card title={`Detalle de la cotización — ${detail.id}`}>
           <div className="stack-sm">
             <p>
-              Status: <strong>{detail.status}</strong> | Estimate:{" "}
-              <strong>{detail.estimate_status ?? "—"}</strong> | Created:{" "}
+              Estado: <strong>{detail.status}</strong> | Estimación:{" "}
+              <strong>{detail.estimate_status ?? "—"}</strong> | Creada:{" "}
               {formatDateTime(detail.created_at)}
             </p>
             {detail.failure_reason ? (
               <p>
-                Failure reason: <span className="mono">{detail.failure_reason}</span>
+                Motivo de la falla: <span className="mono">{detail.failure_reason}</span>
               </p>
             ) : null}
             {detail.schedule ? (
               <p>
-                Schedule total: <span className="num">{detail.schedule.total_days ?? "—"}</span>{" "}
-                days (lower bound:{" "}
+                Plazo total: <span className="num">{detail.schedule.total_days ?? "—"}</span> días
+                (límite inferior:{" "}
                 <span className="num">{detail.schedule.known_lower_bound_days ?? "—"}</span>)
               </p>
             ) : null}
@@ -206,10 +206,10 @@ export function QuotationsAdmin() {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>Job type</th>
-                      <th>Status</th>
-                      <th>Attempts</th>
-                      <th>Last error</th>
+                      <th>Tipo de trabajo</th>
+                      <th>Estado</th>
+                      <th>Intentos</th>
+                      <th>Último error</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -231,9 +231,9 @@ export function QuotationsAdmin() {
 
       <ConfirmDialog
         open={recalcTarget !== null}
-        title="Recalculate quotation"
-        message="This will enqueue a new calculation job using current master data. Continue?"
-        confirmLabel="Recalculate"
+        title="Recalcular cotización"
+        message="¿Seguro que quieres encolar un nuevo trabajo de cálculo con los datos maestros actuales?"
+        confirmLabel="Recalcular"
         busy={busy}
         onConfirm={confirmRecalculate}
         onCancel={() => setRecalcTarget(null)}

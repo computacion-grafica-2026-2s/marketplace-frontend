@@ -31,21 +31,26 @@ export const DESTINATION_FIELD_ORDER: DestinationField[] = [
 export function validateDestination(values: DestinationValues): DestinationErrors {
   const errors: DestinationErrors = {};
   const country = values.country_code.trim();
-  if (!country) errors.country_code = "Country code is required.";
+  if (!country) errors.country_code = "El código de país es obligatorio.";
   else if (!/^[A-Z]{2}$/.test(country)) {
-    errors.country_code = "Use two uppercase letters, for example US.";
+    errors.country_code = "Usa dos letras mayúsculas, por ejemplo US.";
   }
   const limited = ["city", "postal_code", "address_line"] as const;
-  const labels = { city: "City", postal_code: "Postal code", address_line: "Address line" };
+  const labels = {
+    city: "La ciudad",
+    postal_code: "El código postal",
+    address_line: "La dirección",
+  };
   for (const field of limited) {
     const value = values[field].trim();
-    if (!value) errors[field] = `${labels[field]} is required.`;
+    if (!value) errors[field] = `${labels[field]} es obligatoria.`;
     else if (value.length > DESTINATION_LIMITS[field]) {
-      errors[field] = `${labels[field]} can have at most ${DESTINATION_LIMITS[field]} characters.`;
+      errors[field] =
+        `${labels[field]} puede tener como máximo ${DESTINATION_LIMITS[field]} caracteres.`;
     }
   }
   if (values.region_code.trim().length > DESTINATION_LIMITS.region_code) {
-    errors.region_code = `Region can have at most ${DESTINATION_LIMITS.region_code} characters.`;
+    errors.region_code = `La región puede tener como máximo ${DESTINATION_LIMITS.region_code} caracteres.`;
   }
   return errors;
 }

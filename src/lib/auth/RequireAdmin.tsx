@@ -16,7 +16,7 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (status !== "authenticated") {
     return (
       <div className="page-center">
-        <Spinner label="Checking permissions" />
+        <Spinner label="Verificando permisos" />
       </div>
     );
   }
@@ -24,10 +24,10 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (user?.role !== "ADMIN") {
     return (
       <div className="stack">
-        <Alert variant="error" title="Access denied">
-          <p>Administrator permissions are required to view this page.</p>
+        <Alert variant="error" title="Acceso denegado">
+          <p>Se requieren permisos de administrador para ver esta página.</p>
           <p>
-            <Link href="/">Return to catalog</Link>
+            <Link href="/">Volver al catálogo</Link>
           </p>
         </Alert>
       </div>

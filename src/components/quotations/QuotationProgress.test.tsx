@@ -20,16 +20,16 @@ const advance = (ms: number) => act(async () => void (await vi.advanceTimersByTi
 async function showStatus(status: QuotationStatusValue, failureReason: string | null = null) {
   mockStatus.mockResolvedValue(statusFixture(status, { failure_reason: failureReason }));
   render(<QuotationProgress id={QUOTATION_ID} />);
-  await screen.findByRole("heading", { name: "Your quotation" });
-  return () => screen.findByRole("list", { name: "Quotation progress" }, { timeout: 2000 });
+  await screen.findByRole("heading", { name: "Tu cotización" });
+  return () => screen.findByRole("list", { name: "Progreso de la cotización" }, { timeout: 2000 });
 }
 describe("step indicator for in-progress statuses", () => {
   const cases: [QuotationStatusValue, string][] = [
-    ["PENDING", "Request received"],
-    ["CALCULATING", "Calculating price and delivery"],
-    ["GENERATING_CAD", "Preparing technical drawing"],
-    ["GENERATING_PDF", "Preparing quotation PDF"],
-    ["SENDING_EMAIL", "Sending email"],
+    ["PENDING", "Solicitud recibida"],
+    ["CALCULATING", "Calculando precio y entrega"],
+    ["GENERATING_CAD", "Generando plano CAD"],
+    ["GENERATING_PDF", "Generando PDF de la cotización"],
+    ["SENDING_EMAIL", "Enviando correo"],
   ];
   it.each(cases)("%s marks %s as the current step", async (status, label) => {
     const steps = await (await showStatus(status))();
@@ -38,12 +38,12 @@ describe("step indicator for in-progress statuses", () => {
     const current = items.filter((item) => item.getAttribute("aria-current") === "step");
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveTextContent(label);
-    expect(current[0]).toHaveTextContent("(in progress)");
+    expect(current[0]).toHaveTextContent("(en curso)");
     // The steps before are completed and the ones after are not started.
     const index = items.indexOf(current[0] as HTMLElement);
-    items.slice(0, index).forEach((item) => expect(item).toHaveTextContent("(completed)"));
-    items.slice(index + 1).forEach((item) => expect(item).toHaveTextContent("(not started)"));
-    expect(screen.getByRole("link", { name: "View quotation details" })).toHaveAttribute(
+    items.slice(0, index).forEach((item) => expect(item).toHaveTextContent("(completado)"));
+    items.slice(index + 1).forEach((item) => expect(item).toHaveTextContent("(pendiente)"));
+    expect(screen.getByRole("link", { name: "Ver detalle de la cotización" })).toHaveAttribute(
       "href",
       `/quotations/${QUOTATION_ID}`,
     );
@@ -53,40 +53,44 @@ describe("step indicator for in-progress statuses", () => {
       await showStatus("GENERATING_CAD")
     )();
     const live = document.querySelector("[aria-live='polite']");
-    expect(live).toHaveTextContent("Quotation status: Preparing drawing");
+    expect(live).toHaveTextContent("Estado de la cotización: Generando plano CAD");
   });
 });
 describe("final states", () => {
   it("SENT says the quotation was emailed and links to the detail", async () => {
     const steps = await (await showStatus("SENT"))();
-    expect(screen.getByText("The quotation was emailed to you")).toBeInTheDocument();
+    expect(screen.getByText("La cotización se envió a tu correo")).toBeInTheDocument();
     within(steps)
       .getAllByRole("listitem")
-      .forEach((item) => expect(item).toHaveTextContent("(completed)"));
-    expect(screen.getByRole("link", { name: "View quotation details" })).toHaveAttribute(
+      .forEach((item) => expect(item).toHaveTextContent("(completado)"));
+    expect(screen.getByRole("link", { name: "Ver detalle de la cotización" })).toHaveAttribute(
       "href",
       `/quotations/${QUOTATION_ID}`,
     );
   });
   it("ACCEPTED shows the accepted state", async () => {
     await showStatus("ACCEPTED");
-    expect(await screen.findByText("This quotation was accepted")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Quotation progress" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Esta cotización fue aceptada")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Progreso de la cotización" }),
+    ).not.toBeInTheDocument();
   });
   it("EXPIRED shows the expired state", async () => {
     await showStatus("EXPIRED");
-    expect(await screen.findByText("This quotation has expired")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Quotation progress" })).not.toBeInTheDocument();
+    expect(await screen.findByText("Esta cotización venció")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Progreso de la cotización" }),
+    ).not.toBeInTheDocument();
   });
   it("REQUIRES_REVIEW says we are reviewing the request", async () => {
     await showStatus("REQUIRES_REVIEW", "ESTIMATE_UNAVAILABLE");
-    expect(await screen.findByText("We are reviewing your request")).toBeInTheDocument();
-    expect(screen.getByText(/needs a manual review/)).toBeInTheDocument();
+    expect(await screen.findByText("Estamos revisando tu solicitud")).toBeInTheDocument();
+    expect(screen.getByText(/necesita una revisión manual/)).toBeInTheDocument();
     expect(screen.queryByText(/ESTIMATE_UNAVAILABLE/)).not.toBeInTheDocument();
   });
   it("REQUIRES_REVIEW without a reason still renders", async () => {
     await showStatus("REQUIRES_REVIEW");
-    expect(await screen.findByText("We are reviewing your request")).toBeInTheDocument();
+    expect(await screen.findByText("Estamos revisando tu solicitud")).toBeInTheDocument();
   });
 });
 describe("FAILED with a stable failure code", () => {
@@ -104,7 +108,7 @@ describe("FAILED with a stable failure code", () => {
   ];
   it.each(codes)("%s gets a friendly sentence and never the raw code", async (code) => {
     await showStatus("FAILED", code);
-    expect(await screen.findByText("We could not prepare your quotation")).toBeInTheDocument();
+    expect(await screen.findByText("No pudimos preparar tu cotización")).toBeInTheDocument();
     const sentence = friendlyFailureMessage(code);
     expect(sentence).not.toBe(GENERIC_FAILURE_MESSAGE);
     expect(sentence).not.toContain(code);
@@ -116,7 +120,7 @@ describe("FAILED with a stable failure code", () => {
   });
   it("CAD_<category> codes share one CAD sentence", async () => {
     await showStatus("FAILED", "CAD_TIMEOUT");
-    expect(await screen.findByText(/technical drawing/)).toBeInTheDocument();
+    expect(await screen.findByText(/plano técnico/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).not.toHaveTextContent("CAD_TIMEOUT");
   });
   it("an unknown code falls back to the generic sentence", async () => {
@@ -149,12 +153,12 @@ describe("polling through the page (fake timers)", () => {
     expect(mockStatus).toHaveBeenCalledTimes(1);
     await advance(1);
     expect(mockStatus).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(/Current step: Calculating price and delivery/)).toBeInTheDocument();
+    expect(screen.getByText(/Paso actual: Calculando precio y entrega/)).toBeInTheDocument();
     await advance(3000);
-    expect(screen.getByText(/Current step: Preparing technical drawing/)).toBeInTheDocument();
+    expect(screen.getByText(/Paso actual: Generando plano CAD/)).toBeInTheDocument();
     await advance(3000);
     expect(mockStatus).toHaveBeenCalledTimes(4);
-    expect(screen.getByText("The quotation was emailed to you")).toBeInTheDocument();
+    expect(screen.getByText("La cotización se envió a tu correo")).toBeInTheDocument();
     await advance(60_000);
     expect(mockStatus).toHaveBeenCalledTimes(4);
   });
@@ -189,14 +193,18 @@ describe("polling through the page (fake timers)", () => {
     render(<QuotationProgress id={QUOTATION_ID} />);
     await flush();
     await advance(3000);
-    expect(screen.queryByText("We are having trouble checking the status")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Tenemos problemas para consultar el estado"),
+    ).not.toBeInTheDocument();
     await advance(6000);
     expect(mockStatus).toHaveBeenCalledTimes(3);
-    expect(screen.getByText("We are having trouble checking the status")).toBeInTheDocument();
+    expect(screen.getByText("Tenemos problemas para consultar el estado")).toBeInTheDocument();
     await advance(10_000);
     expect(mockStatus).toHaveBeenCalledTimes(4);
-    expect(screen.queryByText("We are having trouble checking the status")).not.toBeInTheDocument();
-    expect(screen.getByText(/Current step/)).toBeInTheDocument();
+    expect(
+      screen.queryByText("Tenemos problemas para consultar el estado"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Paso actual/)).toBeInTheDocument();
   });
   it("a 404 stops polling and shows not found", async () => {
     vi.useFakeTimers();
@@ -207,7 +215,7 @@ describe("polling through the page (fake timers)", () => {
     );
     render(<QuotationProgress id={QUOTATION_ID} />);
     await flush();
-    expect(screen.getByText("Quotation not found")).toBeInTheDocument();
+    expect(screen.getByText("Cotización no encontrada")).toBeInTheDocument();
     await advance(60_000);
     expect(mockStatus).toHaveBeenCalledTimes(1);
   });

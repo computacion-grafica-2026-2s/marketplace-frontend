@@ -101,20 +101,20 @@ export function PricingAndRatesAdmin() {
 
   return (
     <div className="stack">
-      <h1>Rates &amp; pricing parameters</h1>
+      <h1>Tarifas y parámetros de precios</h1>
 
       {hasPlaceholderZeros ? (
-        <Alert variant="info" title="Placeholder zero pricing parameters active">
+        <Alert variant="info" title="Hay parámetros de precios con valor cero provisional">
           <p>
-            One or more pricing parameters are currently 0 or unconfigured. Quotations calculated
-            with zero/missing parameters are flagged as unconfigured.
+            Uno o más parámetros de precios están en 0 o sin configurar. Las cotizaciones calculadas
+            con parámetros en cero o faltantes se marcan como no configuradas.
           </p>
         </Alert>
       ) : null}
 
-      <Card title="Pricing parameters (append-only)">
+      <Card title="Parámetros de precios (solo se agregan valores)">
         {pricing.status === "loading" ? (
-          <Spinner label="Loading pricing parameters" />
+          <Spinner label="Cargando parámetros de precios" />
         ) : pricing.status === "error" ? (
           <ErrorAlert error={pricing.error} />
         ) : (
@@ -122,7 +122,7 @@ export function PricingAndRatesAdmin() {
             <form onSubmit={handleAddParam} className="form-grid" noValidate>
               <div className="field">
                 <label className="field-label" htmlFor="pricing-key">
-                  Parameter key
+                  Clave del parámetro
                 </label>
                 <select
                   id="pricing-key"
@@ -138,7 +138,7 @@ export function PricingAndRatesAdmin() {
                 </select>
               </div>
               <Input
-                label="Value"
+                label="Valor"
                 value={paramValue}
                 onChange={(e) => setParamValue(e.target.value)}
                 placeholder="25.00"
@@ -146,14 +146,14 @@ export function PricingAndRatesAdmin() {
                 error={paramErrors.value}
               />
               <Input
-                label="Effective from (optional ISO-8601 UTC)"
+                label="Vigente desde (opcional, ISO-8601 UTC)"
                 value={paramEffective}
                 onChange={(e) => setParamEffective(e.target.value)}
                 error={paramErrors.effective_from}
               />
               <div className="row-actions">
                 <Button type="submit" loading={paramBusy} disabled={!selectedKey}>
-                  Append parameter value
+                  Agregar valor del parámetro
                 </Button>
               </div>
             </form>
@@ -163,22 +163,22 @@ export function PricingAndRatesAdmin() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Key</th>
-                    <th>Current value</th>
-                    <th>Effective from</th>
-                    <th>Status</th>
+                    <th>Clave</th>
+                    <th>Valor actual</th>
+                    <th>Vigente desde</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pricing.data.items.map((item) => (
                     <tr key={item.key}>
                       <td className="mono">{item.key}</td>
-                      <td className="num">{item.current ? item.current.value : "Unset"}</td>
+                      <td className="num">{item.current ? item.current.value : "Sin definir"}</td>
                       <td>{item.current ? formatDateTime(item.current.effective_from) : "—"}</td>
                       <td>
                         {item.current === null || item.current.value === "0"
-                          ? "Placeholder zero"
-                          : "Configured"}
+                          ? "Cero provisional"
+                          : "Configurado"}
                       </td>
                     </tr>
                   ))}
@@ -189,11 +189,11 @@ export function PricingAndRatesAdmin() {
         )}
       </Card>
 
-      <Card title="Transport rates">
+      <Card title="Tarifas de transporte">
         <div className="stack">
           <form onSubmit={handleUpsertRate} className="form-grid" noValidate>
             <Input
-              label="Country code (ISO-2)"
+              label="Código de país (ISO-2)"
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
               maxLength={2}
@@ -201,25 +201,25 @@ export function PricingAndRatesAdmin() {
               error={rateErrors.country_code}
             />
             <Input
-              label="Region code (blank for country default)"
+              label="Código de región (vacío para el valor predeterminado del país)"
               value={regionCode}
               onChange={(e) => setRegionCode(e.target.value)}
               error={rateErrors.region_code}
             />
             <Input
-              label="Duration (working days, blank if unknown)"
+              label="Duración (días hábiles, vacío si se desconoce)"
               value={durationDays}
               onChange={(e) => setDurationDays(e.target.value)}
               error={rateErrors.duration_days}
             />
             <Input
-              label="Price (blank if unconfigured)"
+              label="Precio (vacío si no está configurado)"
               value={ratePrice}
               onChange={(e) => setRatePrice(e.target.value)}
               error={rateErrors.price}
             />
             <Input
-              label="Currency"
+              label="Moneda"
               value={rateCurrency}
               onChange={(e) => setRateCurrency(e.target.value)}
               maxLength={3}
@@ -232,44 +232,46 @@ export function PricingAndRatesAdmin() {
                 checked={rateActive}
                 onChange={(e) => setRateActive(e.target.checked)}
               />
-              <span>Active</span>
+              <span>Activo</span>
             </label>
             <div className="row-actions">
               <Button type="submit" loading={rateBusy}>
-                Save transport rate
+                Guardar tarifa de transporte
               </Button>
             </div>
           </form>
           {rateError ? <ErrorAlert error={rateError} /> : null}
 
           {rates.status === "loading" ? (
-            <Spinner label="Loading transport rates" />
+            <Spinner label="Cargando tarifas de transporte" />
           ) : rates.status === "error" ? (
             <ErrorAlert error={rates.error} />
           ) : rates.data.length === 0 ? (
-            <p className="muted">No transport rates configured.</p>
+            <p className="muted">No hay tarifas de transporte configuradas.</p>
           ) : (
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Country</th>
-                    <th>Region</th>
-                    <th>Duration (days)</th>
-                    <th>Price</th>
-                    <th>Status</th>
+                    <th>País</th>
+                    <th>Región</th>
+                    <th>Duración (días)</th>
+                    <th>Precio</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rates.data.map((rate) => (
                     <tr key={rate.id}>
                       <td className="mono">{rate.country_code}</td>
-                      <td>{rate.region_code ?? "Default"}</td>
-                      <td className="num">{rate.duration_days ?? "Unknown"}</td>
+                      <td>{rate.region_code ?? "Predeterminada"}</td>
+                      <td className="num">{rate.duration_days ?? "Desconocida"}</td>
                       <td className="num">
-                        {rate.price !== null ? formatMoney(rate.price, rate.currency) : "Unset"}
+                        {rate.price !== null
+                          ? formatMoney(rate.price, rate.currency)
+                          : "Sin definir"}
                       </td>
-                      <td>{rate.is_active ? "Active" : "Inactive"}</td>
+                      <td>{rate.is_active ? "Activo" : "Inactivo"}</td>
                     </tr>
                   ))}
                 </tbody>

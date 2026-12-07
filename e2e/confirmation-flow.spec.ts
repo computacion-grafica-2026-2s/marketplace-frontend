@@ -62,35 +62,35 @@ test.describe("mock API", () => {
     const response = await page.goto(`/confirm/${token}`);
     expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
     await expect(page.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
-    await expect(page).toHaveTitle(/^Confirm your order/);
+    await expect(page).toHaveTitle(/^Confirmar pedido/);
     expect(await page.title()).not.toContain(token);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
-    await expect(page.getByText("Estimated delivery:")).toContainText("December 9, 2026");
+    await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
+    await expect(page.getByText("Entrega estimada:")).toContainText("9 de diciembre de 2026");
     await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
-    await expect(page.getByText(/Expires in \d+ days?/)).toBeVisible();
+    await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
     await page.waitForTimeout(1000);
     expect(posts).toHaveLength(0);
 
-    await page.getByRole("button", { name: "Confirm order" }).dblclick();
-    await expect(page.getByText("Your order is confirmed")).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar pedido" }).dblclick();
+    await expect(page.getByText("Tu pedido está confirmado")).toBeVisible();
     expect(posts).toHaveLength(1);
 
-    await page.getByRole("link", { name: "View your order" }).first().click();
+    await page.getByRole("link", { name: "Ver tu pedido" }).first().click();
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
+    await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
 
-    await page.getByRole("link", { name: "My orders" }).first().click();
-    const list = page.getByRole("list", { name: "Orders" });
+    await page.getByRole("link", { name: "Mis pedidos" }).first().click();
+    const list = page.getByRole("list", { name: "Pedidos" });
     await expect(list.getByRole("listitem")).toHaveCount(1);
-    await expect(list.locator('[data-status="CONFIRMED"]')).toHaveText(/Confirmed/);
+    await expect(list.locator('[data-status="CONFIRMED"]')).toHaveText(/Confirmado/);
 
     // The link opened again shows the idempotent state and points at the order.
     await page.goto(`/confirm/${token}`);
-    await expect(page.getByText("This order is already confirmed")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Confirm order" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "View your order" })).toBeVisible();
+    await expect(page.getByText("Este pedido ya está confirmado")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirmar pedido" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Ver tu pedido" })).toBeVisible();
   });
 
   test("a visitor who is not logged in goes to login and comes back to the same confirm URL", async ({
@@ -105,38 +105,38 @@ test.describe("mock API", () => {
 
     await page.goto(`/confirm/${token}`);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(page.getByText(/You need to log in to confirm/)).toBeVisible();
-    await page.getByRole("button", { name: "Confirm order" }).click();
+    await expect(page.getByText(/Debes iniciar sesión para confirmar/)).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
     expect(posts).toHaveLength(0);
 
     await login(page, user);
     await expect(page).toHaveURL(new RegExp(`/confirm/${token}$`));
     // Logging in does not confirm: the customer still has to press the button.
-    await expect(page.getByRole("button", { name: "Confirm order" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirmar pedido" })).toBeVisible();
     await page.waitForTimeout(500);
     expect(posts).toHaveLength(0);
-    await page.getByRole("button", { name: "Confirm order" }).click();
-    await expect(page.getByText("Your order is confirmed")).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
+    await expect(page.getByText("Tu pedido está confirmado")).toBeVisible();
     expect(posts).toHaveLength(1);
   });
 
   test("an expired link shows the expiry message", async ({ page }) => {
     const token = await mockToken(page, "nobody@example.com", "expired");
     await page.goto(`/confirm/${token}`);
-    await expect(page.getByText("This quotation has expired")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Confirm order" })).toHaveCount(0);
+    await expect(page.getByText("Esta cotización está vencida")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirmar pedido" })).toHaveCount(0);
   });
 
   test("a revoked link shows that it is no longer active", async ({ page }) => {
     const token = await mockToken(page, "nobody@example.com", "revoked");
     await page.goto(`/confirm/${token}`);
-    await expect(page.getByText("This link is no longer active")).toBeVisible();
+    await expect(page.getByText("Este enlace ya no está activo")).toBeVisible();
   });
 
   test("an unknown link gives the generic message", async ({ page }) => {
     await page.goto("/confirm/unknown-token-0123456789abcdef");
-    await expect(page.getByText(/not valid or it belongs to another account/)).toBeVisible();
+    await expect(page.getByText(/no es válido o pertenece a otra cuenta/)).toBeVisible();
   });
 
   test("insufficient stock explains that nothing was reserved", async ({ page }) => {
@@ -144,15 +144,14 @@ test.describe("mock API", () => {
     await registerAndLogin(page, user);
     const token = await mockToken(page, user.email, "stock");
     await page.goto(`/confirm/${token}`);
-    await page.getByRole("button", { name: "Confirm order" }).click();
-    await expect(page.getByText("We do not have enough materials right now")).toBeVisible();
-    await expect(page.getByText(/nothing was reserved/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Request a new quotation" })).toHaveAttribute(
-      "href",
-      /\/products\/[0-9a-f-]+$/,
-    );
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
+    await expect(page.getByText("No tenemos materiales suficientes en este momento")).toBeVisible();
+    await expect(page.getByText(/no se reservó ni se cobró nada/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Solicitar una nueva cotización" }),
+    ).toHaveAttribute("href", /\/products\/[0-9a-f-]+$/);
     await expect(page.getByText("WOOD_CHAIR")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Confirm order" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Confirmar pedido" })).toHaveCount(0);
   });
 
   test("a different logged-in user gets the generic not-valid message", async ({ page }) => {
@@ -162,10 +161,10 @@ test.describe("mock API", () => {
     await page.goto(`/confirm/${token}`);
     // The preview needs only the token.
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await page.getByRole("button", { name: "Confirm order" }).click();
-    await expect(page.getByText(/not valid or it belongs to another account/)).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
+    await expect(page.getByText(/no es válido o pertenece a otra cuenta/)).toBeVisible();
     await page.goto("/orders");
-    await expect(page.getByText("You have not confirmed any order yet.")).toBeVisible();
+    await expect(page.getByText("Aún no has confirmado ningún pedido.")).toBeVisible();
   });
 });
 
@@ -210,7 +209,7 @@ async function confirmPathFromMailpit(page: Page, email: string): Promise<string
 async function sendQuotation(page: Page, user: TestUser): Promise<string> {
   await registerAndLogin(page, user);
   await requestQuotation(page, "CO");
-  await expect(page.getByText("The quotation was emailed to you", { exact: true })).toBeVisible({
+  await expect(page.getByText("La cotización se envió a tu correo", { exact: true })).toBeVisible({
     timeout: 90_000,
   });
   return confirmPathFromMailpit(page, user.email);
@@ -228,13 +227,13 @@ test.describe("real backend (workers and Mailpit)", () => {
     const posts = watchConfirmationPosts(page);
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
-    await page.getByRole("button", { name: "Confirm order" }).click();
-    await expect(page.getByText("We do not have enough materials right now")).toBeVisible();
-    await expect(page.getByText(/nothing was reserved/)).toBeVisible();
+    await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
+    await expect(page.getByText("No tenemos materiales suficientes en este momento")).toBeVisible();
+    await expect(page.getByText(/no se reservó ni se cobró nada/)).toBeVisible();
     expect(posts).toHaveLength(1);
     await page.goto("/orders");
-    await expect(page.getByText("You have not confirmed any order yet.")).toBeVisible();
+    await expect(page.getByText("Aún no has confirmado ningún pedido.")).toBeVisible();
   });
 
   test("confirm link from the email: preview, confirm, order, repeat is idempotent", async ({
@@ -247,36 +246,36 @@ test.describe("real backend (workers and Mailpit)", () => {
 
     const response = await page.goto(path);
     expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
-    await expect(page.getByRole("heading", { name: "Confirm your order" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Confirmar pedido" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
-    await expect(page.getByText("10 working days").first()).toBeVisible();
+    await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
+    await expect(page.getByText("10 días hábiles").first()).toBeVisible();
     await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
-    await expect(page.getByText(/Expires in \d+ days?/)).toBeVisible();
+    await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
     // Opening the link (like an email scanner) must not confirm anything.
     await page.waitForTimeout(1500);
     expect(posts).toHaveLength(0);
 
-    await page.getByRole("button", { name: "Confirm order" }).click();
-    await expect(page.getByText("Your order is confirmed")).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar pedido" }).click();
+    await expect(page.getByText("Tu pedido está confirmado")).toBeVisible();
     expect(posts).toHaveLength(1);
-    await page.getByRole("link", { name: "View your order" }).first().click();
+    await page.getByRole("link", { name: "Ver tu pedido" }).first().click();
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
-    await expect(totalPrice(page)).toHaveText("Total price: 248.60 USD");
-    await expect(page.getByText("Confirmed").first()).toBeVisible();
+    await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
+    await expect(page.getByText("Confirmado").first()).toBeVisible();
 
-    await page.getByRole("link", { name: "My orders" }).first().click();
-    await expect(page.getByRole("list", { name: "Orders" }).getByRole("listitem")).toHaveCount(1);
+    await page.getByRole("link", { name: "Mis pedidos" }).first().click();
+    await expect(page.getByRole("list", { name: "Pedidos" }).getByRole("listitem")).toHaveCount(1);
 
     await page.goto(path);
-    await expect(page.getByText("This order is already confirmed")).toBeVisible();
-    await page.getByRole("link", { name: "View your order" }).click();
+    await expect(page.getByText("Este pedido ya está confirmado")).toBeVisible();
+    await page.getByRole("link", { name: "Ver tu pedido" }).click();
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]+$/);
 
     // The quotation detail links to the order too.
     await page.goto("/quotations");
-    await page.getByRole("list", { name: "Quotations" }).getByRole("link").first().click();
-    await expect(page.getByRole("link", { name: "View your order" })).toBeVisible();
+    await page.getByRole("list", { name: "Cotizaciones" }).getByRole("link").first().click();
+    await expect(page.getByRole("link", { name: "Ver tu pedido" })).toBeVisible();
   });
 });

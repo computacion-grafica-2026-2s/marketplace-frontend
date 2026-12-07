@@ -70,16 +70,16 @@ export function MaterialPricesPanel({
   }
 
   return (
-    <Card title={`Price history — ${material.code} (${material.name})`}>
+    <Card title={`Historial de precios — ${material.code} (${material.name})`}>
       <div className="stack">
         <p className="muted">
-          Prices are append-only. Adding a new price records a new effective-dated row and never
-          edits existing rows.
+          Los precios solo se agregan. Añadir un nuevo precio registra una nueva fila con fecha de
+          vigencia y nunca modifica las filas existentes.
         </p>
 
         <form onSubmit={handleSubmit} className="form-grid" noValidate>
           <Input
-            label="New unit price"
+            label="Nuevo precio unitario"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="3.25"
@@ -87,7 +87,7 @@ export function MaterialPricesPanel({
             error={fieldErrors.unit_price ?? fieldErrors.price}
           />
           <Input
-            label="Currency"
+            label="Moneda"
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
             maxLength={3}
@@ -95,7 +95,7 @@ export function MaterialPricesPanel({
             error={fieldErrors.currency}
           />
           <Input
-            label="Effective from (optional ISO-8601 UTC)"
+            label="Vigente desde (opcional, ISO-8601 UTC)"
             value={effectiveFrom}
             onChange={(e) => setEffectiveFrom(e.target.value)}
             placeholder="2026-12-01T00:00:00Z"
@@ -103,33 +103,33 @@ export function MaterialPricesPanel({
           />
           <div className="row-actions">
             <Button type="submit" loading={busy}>
-              Add new price
+              Agregar nuevo precio
             </Button>
           </div>
         </form>
 
         {saved ? (
-          <Alert variant="success" title="Price recorded">
-            <p>The new price entry was appended.</p>
+          <Alert variant="success" title="Precio registrado">
+            <p>Se agregó la nueva entrada de precio.</p>
           </Alert>
         ) : null}
         {error ? <ErrorAlert error={error} /> : null}
 
         {prices.status === "loading" ? (
-          <Spinner label="Loading price history" />
+          <Spinner label="Cargando historial de precios" />
         ) : prices.status === "error" ? (
           <ErrorAlert error={prices.error} />
         ) : prices.data.items.length === 0 ? (
-          <p className="muted">No prices recorded yet for this material.</p>
+          <p className="muted">Aún no hay precios registrados para este material.</p>
         ) : (
           <>
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Price</th>
-                    <th>Effective from</th>
-                    <th>Created at</th>
+                    <th>Precio</th>
+                    <th>Vigente desde</th>
+                    <th>Creado el</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -149,17 +149,17 @@ export function MaterialPricesPanel({
                 onClick={() => setPage((p) => p - 1)}
                 disabled={page <= 1}
               >
-                Previous
+                Anterior
               </Button>
               <span>
-                Page {prices.data.page} ({prices.data.total})
+                Página {prices.data.page} ({prices.data.total})
               </span>
               <Button
                 variant="secondary"
                 onClick={() => setPage((p) => p + 1)}
                 disabled={page * prices.data.page_size >= prices.data.total}
               >
-                Next
+                Siguiente
               </Button>
             </div>
           </>
@@ -205,23 +205,24 @@ export function InventoryAdjustForm({
   }
 
   return (
-    <Card title={`Adjust inventory — ${material.code}`}>
+    <Card title={`Ajustar inventario — ${material.code}`}>
       <div className="stack">
         <p>
-          Reserved floor: <strong className="num">{material.reserved_quantity}</strong>{" "}
-          {material.unit} (on-hand cannot be set below reserved). Current available:{" "}
-          <strong className="num">{material.available_quantity}</strong> {material.unit}.
+          Mínimo reservado: <strong className="num">{material.reserved_quantity}</strong>{" "}
+          {material.unit} (la cantidad en existencia no puede ser menor que la reservada).
+          Disponible actual: <strong className="num">{material.available_quantity}</strong>{" "}
+          {material.unit}.
         </p>
         <form onSubmit={handleSubmit} className="form-grid" noValidate>
           <Input
-            label={`New on-hand quantity (${material.unit})`}
+            label={`Nueva cantidad en existencia (${material.unit})`}
             value={onHand}
             onChange={(e) => setOnHand(e.target.value)}
             required
             error={fieldErrors.new_on_hand_quantity ?? fieldErrors.on_hand_quantity}
           />
           <Input
-            label="Reason (required)"
+            label="Motivo (obligatorio)"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             required
@@ -229,13 +230,13 @@ export function InventoryAdjustForm({
           />
           <div className="row-actions">
             <Button type="submit" loading={busy}>
-              Save inventory
+              Guardar inventario
             </Button>
           </div>
         </form>
         {saved ? (
-          <Alert variant="success" title="Inventory updated">
-            <p>On-hand quantity has been updated and audited.</p>
+          <Alert variant="success" title="Inventario actualizado">
+            <p>La cantidad en existencia se actualizó y quedó registrada en la auditoría.</p>
           </Alert>
         ) : null}
         {error ? <ErrorAlert error={error} /> : null}
@@ -340,12 +341,12 @@ export function MaterialsAdmin() {
 
   return (
     <div className="stack">
-      <h1>Materials &amp; inventory</h1>
+      <h1>Materiales e inventario</h1>
 
-      <Card title="Create material">
+      <Card title="Crear material">
         <form onSubmit={handleCreate} className="form-grid" noValidate>
           <Input
-            label="Code"
+            label="Código"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="STEEL_SHEET"
@@ -353,22 +354,22 @@ export function MaterialsAdmin() {
             error={createFieldErrors.code}
           />
           <Input
-            label="Name"
+            label="Nombre"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Steel sheet"
+            placeholder="Lámina de acero"
             required
             error={createFieldErrors.name}
           />
           <Input
-            label="Unit"
+            label="Unidad"
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
             required
             error={createFieldErrors.unit}
           />
           <Input
-            label="Procurement lead time (days, optional)"
+            label="Plazo de aprovisionamiento (días, opcional)"
             value={leadTime}
             onChange={(e) => setLeadTime(e.target.value)}
             placeholder="3"
@@ -376,7 +377,7 @@ export function MaterialsAdmin() {
           />
           <div className="row-actions">
             <Button type="submit" loading={createBusy}>
-              Create material
+              Crear material
             </Button>
           </div>
         </form>
@@ -384,15 +385,15 @@ export function MaterialsAdmin() {
       </Card>
 
       {materials.status === "loading" ? (
-        <Spinner label="Loading materials" />
+        <Spinner label="Cargando materiales" />
       ) : materials.status === "error" ? (
         <ErrorAlert error={materials.error} />
       ) : materials.data.items.length === 0 ? (
         <div className="row-actions">
-          <p className="muted">No materials found.</p>
+          <p className="muted">No se encontraron materiales.</p>
           {page > 1 ? (
             <Button variant="secondary" onClick={() => setPage(1)}>
-              Back to first page
+              Volver a la primera página
             </Button>
           ) : null}
         </div>
@@ -402,15 +403,15 @@ export function MaterialsAdmin() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th>On hand</th>
-                  <th>Reserved</th>
-                  <th>Available</th>
-                  <th>Lead time (days)</th>
-                  <th>Current price</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>Código</th>
+                  <th>Nombre</th>
+                  <th>En existencia</th>
+                  <th>Reservado</th>
+                  <th>Disponible</th>
+                  <th>Plazo (días)</th>
+                  <th>Precio actual</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -423,13 +424,13 @@ export function MaterialsAdmin() {
                     </td>
                     <td className="num">{mat.reserved_quantity}</td>
                     <td className="num">{mat.available_quantity}</td>
-                    <td className="num">{mat.procurement_lead_time_days ?? "Unknown"}</td>
+                    <td className="num">{mat.procurement_lead_time_days ?? "Desconocido"}</td>
                     <td className="num">
                       {mat.current_price
                         ? formatMoney(mat.current_price.unit_price, mat.current_price.currency)
-                        : "Missing"}
+                        : "Falta"}
                     </td>
-                    <td>{mat.is_active ? "Active" : "Inactive"}</td>
+                    <td>{mat.is_active ? "Activo" : "Inactivo"}</td>
                     <td>
                       <div className="row-actions">
                         <Button
@@ -439,7 +440,7 @@ export function MaterialsAdmin() {
                             setPanelMode("prices");
                           }}
                         >
-                          Prices
+                          Precios
                         </Button>
                         <Button
                           variant="secondary"
@@ -448,10 +449,10 @@ export function MaterialsAdmin() {
                             setPanelMode("inventory");
                           }}
                         >
-                          Adjust stock
+                          Ajustar inventario
                         </Button>
                         <Button variant="ghost" onClick={() => openEdit(mat)}>
-                          Edit
+                          Editar
                         </Button>
                       </div>
                     </td>
@@ -463,17 +464,17 @@ export function MaterialsAdmin() {
 
           <div className="pagination">
             <Button variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
-              Previous
+              Anterior
             </Button>
             <span>
-              Page {materials.data.page} ({materials.data.total} materials)
+              Página {materials.data.page} ({materials.data.total} materiales)
             </span>
             <Button
               variant="secondary"
               onClick={() => setPage((p) => p + 1)}
               disabled={page * materials.data.page_size >= materials.data.total}
             >
-              Next
+              Siguiente
             </Button>
           </div>
         </>
@@ -496,24 +497,24 @@ export function MaterialsAdmin() {
       ) : null}
 
       {selectedMaterial && panelMode === "edit" ? (
-        <Card title={`Edit material — ${selectedMaterial.code}`}>
+        <Card title={`Editar material — ${selectedMaterial.code}`}>
           <form onSubmit={handleEdit} className="form-grid" noValidate>
             <Input
-              label="Name"
+              label="Nombre"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               required
               error={editFieldErrors.name}
             />
             <Input
-              label="Unit"
+              label="Unidad"
               value={editUnit}
               onChange={(e) => setEditUnit(e.target.value)}
               required
               error={editFieldErrors.unit}
             />
             <Input
-              label="Lead time (days)"
+              label="Plazo (días)"
               value={editLeadTime}
               onChange={(e) => setEditLeadTime(e.target.value)}
               error={editFieldErrors.procurement_lead_time_days}
@@ -524,14 +525,14 @@ export function MaterialsAdmin() {
                 checked={editActive}
                 onChange={(e) => setEditActive(e.target.checked)}
               />
-              <span>Active</span>
+              <span>Activo</span>
             </label>
             <div className="row-actions">
               <Button type="submit" loading={editBusy}>
-                Save changes
+                Guardar cambios
               </Button>
               <Button variant="secondary" onClick={() => setPanelMode(null)}>
-                Cancel
+                Cancelar
               </Button>
             </div>
           </form>

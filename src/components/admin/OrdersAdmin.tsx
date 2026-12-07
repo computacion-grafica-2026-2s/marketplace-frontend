@@ -44,19 +44,19 @@ export function OrdersAdmin() {
 
   return (
     <div className="stack">
-      <h1>Orders overview</h1>
+      <h1>Resumen de pedidos</h1>
       {error ? <ErrorAlert error={error} /> : null}
 
       {orders.status === "loading" ? (
-        <Spinner label="Loading orders" />
+        <Spinner label="Cargando pedidos" />
       ) : orders.status === "error" ? (
         <ErrorAlert error={orders.error} />
       ) : orders.data.items.length === 0 ? (
         <div className="row-actions">
-          <p className="muted">No orders found.</p>
+          <p className="muted">No se encontraron pedidos.</p>
           {page > 1 ? (
             <Button variant="secondary" onClick={() => setPage(1)}>
-              Back to first page
+              Volver a la primera página
             </Button>
           ) : null}
         </div>
@@ -66,13 +66,13 @@ export function OrdersAdmin() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Order</th>
-                  <th>Product</th>
-                  <th>Customer</th>
-                  <th>Confirmed</th>
+                  <th>Pedido</th>
+                  <th>Producto</th>
+                  <th>Cliente</th>
+                  <th>Confirmado</th>
                   <th>Total</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -98,7 +98,7 @@ export function OrdersAdmin() {
                             onClick={() => applyStatus(order.id, "IN_PRODUCTION")}
                             disabled={busy}
                           >
-                            Start production
+                            Iniciar producción
                           </Button>
                         ) : null}
                         {order.status === "IN_PRODUCTION" ? (
@@ -107,7 +107,7 @@ export function OrdersAdmin() {
                               setPendingAction({ orderId: order.id, status: "COMPLETED" })
                             }
                           >
-                            Complete
+                            Completar
                           </Button>
                         ) : null}
                         {order.status === "CONFIRMED" || order.status === "IN_PRODUCTION" ? (
@@ -117,7 +117,7 @@ export function OrdersAdmin() {
                               setPendingAction({ orderId: order.id, status: "CANCELLED" })
                             }
                           >
-                            Cancel
+                            Cancelar
                           </Button>
                         ) : null}
                       </div>
@@ -130,17 +130,17 @@ export function OrdersAdmin() {
 
           <div className="pagination">
             <Button variant="secondary" onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
-              Previous
+              Anterior
             </Button>
             <span>
-              Page {orders.data.page} ({orders.data.total} orders)
+              Página {orders.data.page} ({orders.data.total} pedidos)
             </span>
             <Button
               variant="secondary"
               onClick={() => setPage((p) => p + 1)}
               disabled={page * orders.data.page_size >= orders.data.total}
             >
-              Next
+              Siguiente
             </Button>
           </div>
         </>
@@ -148,14 +148,20 @@ export function OrdersAdmin() {
 
       <ConfirmDialog
         open={pendingAction !== null}
-        title={pendingAction?.status === "CANCELLED" ? "Cancel order" : "Mark order completed"}
+        title={
+          pendingAction?.status === "CANCELLED"
+            ? "Cancelar pedido"
+            : "Marcar pedido como completado"
+        }
         message={
           pendingAction?.status === "CANCELLED"
-            ? "Cancelling this order will release all active material reservations. This cannot be undone."
-            : "Completing this order will consume reserved inventory permanently. This cannot be undone."
+            ? "Cancelar este pedido liberará todas las reservas activas de material. Esta acción no se puede deshacer."
+            : "Completar este pedido consumirá de forma permanente el inventario reservado. Esta acción no se puede deshacer."
         }
-        confirmLabel={pendingAction?.status === "CANCELLED" ? "Cancel order" : "Complete order"}
-        cancelLabel={pendingAction?.status === "CANCELLED" ? "Keep order" : "Cancel"}
+        confirmLabel={
+          pendingAction?.status === "CANCELLED" ? "Cancelar pedido" : "Completar pedido"
+        }
+        cancelLabel={pendingAction?.status === "CANCELLED" ? "Conservar pedido" : "Cancelar"}
         busy={busy}
         onConfirm={() =>
           pendingAction ? applyStatus(pendingAction.orderId, pendingAction.status) : undefined

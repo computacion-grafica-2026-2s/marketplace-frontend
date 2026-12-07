@@ -18,14 +18,14 @@ export function QuotationHistory({ pageSize = HISTORY_PAGE_SIZE }: { pageSize?: 
   );
   let content;
   if (state.status === "loading") {
-    content = <Spinner label="Loading quotations" />;
+    content = <Spinner label="Cargando cotizaciones" />;
   } else if (state.status === "error") {
     content = (
       <div className="stack">
         <ErrorAlert error={state.error} />
         <div>
           <Button variant="secondary" onClick={state.reload}>
-            Try again
+            Reintentar
           </Button>
         </div>
       </div>
@@ -34,18 +34,18 @@ export function QuotationHistory({ pageSize = HISTORY_PAGE_SIZE }: { pageSize?: 
     content =
       state.data.total > 0 ? (
         <div className="stack-sm">
-          <p>There are no quotations on this page.</p>
+          <p>No hay cotizaciones en esta página.</p>
           <div>
             <Button variant="secondary" onClick={() => setPage(1)}>
-              Go to the first page
+              Ir a la primera página
             </Button>
           </div>
         </div>
       ) : (
         <div className="stack-sm">
-          <p>You have not requested any quotation yet.</p>
+          <p>Aún no has pedido ninguna cotización.</p>
           <p>
-            <Link href="/">Browse products</Link>
+            <Link href="/">Ver productos</Link>
           </p>
         </div>
       );
@@ -55,7 +55,7 @@ export function QuotationHistory({ pageSize = HISTORY_PAGE_SIZE }: { pageSize?: 
     const hasNext = page * size < total;
     content = (
       <>
-        <ul className="quotation-list" aria-label="Quotations">
+        <ul className="quotation-list" aria-label="Cotizaciones">
           {items.map((quotation) => (
             <li key={quotation.id} className="quotation-row">
               <div className="stack-sm">
@@ -63,9 +63,9 @@ export function QuotationHistory({ pageSize = HISTORY_PAGE_SIZE }: { pageSize?: 
                   href={`/quotations/${encodeURIComponent(quotation.id)}`}
                   className="quotation-link"
                 >
-                  {quotation.product?.name ?? "Quotation"}
+                  {quotation.product?.name ?? "Cotización"}
                 </Link>
-                <span className="muted">Requested {formatDateTime(quotation.created_at)}</span>
+                <span className="muted">Solicitada el {formatDateTime(quotation.created_at)}</span>
               </div>
               <div className="quotation-meta">
                 {quotation.total_price ? (
@@ -78,23 +78,23 @@ export function QuotationHistory({ pageSize = HISTORY_PAGE_SIZE }: { pageSize?: 
             </li>
           ))}
         </ul>
-        <nav className="pagination" aria-label="Pagination">
+        <nav className="pagination" aria-label="Paginación">
           <Button
             variant="secondary"
             onClick={() => setPage((current) => current - 1)}
             disabled={!hasPrevious}
           >
-            Previous
+            Anterior
           </Button>
           <span aria-live="polite">
-            Page {state.data.page} ({total} {total === 1 ? "quotation" : "quotations"})
+            Página {state.data.page} ({total} {total === 1 ? "cotización" : "cotizaciones"})
           </span>
           <Button
             variant="secondary"
             onClick={() => setPage((current) => current + 1)}
             disabled={!hasNext}
           >
-            Next
+            Siguiente
           </Button>
         </nav>
       </>
@@ -102,7 +102,7 @@ export function QuotationHistory({ pageSize = HISTORY_PAGE_SIZE }: { pageSize?: 
   }
   return (
     <div className="stack">
-      <h1>My quotations</h1>
+      <h1>Mis cotizaciones</h1>
       {content}
     </div>
   );

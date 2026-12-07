@@ -1,4 +1,4 @@
-export function Spinner({ label = "Loading" }: { label?: string }) {
+export function Spinner({ label = "Cargando" }: { label?: string }) {
   return (
     <span className="spinner-wrap" role="status">
       <span className="spinner" aria-hidden="true" />

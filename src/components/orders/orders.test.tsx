@@ -18,16 +18,16 @@ describe("order history", () => {
     ];
     server.use(...orderHandlers({ pages: { 1: orderPage(items) } }).handlers);
     render(<OrderHistory />);
-    const list = await screen.findByRole("list", { name: "Orders" });
+    const list = await screen.findByRole("list", { name: "Pedidos" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows).toHaveLength(5);
     expect(rows[0]).toHaveTextContent("Music box");
-    expect(rows[0]).toHaveTextContent("In production");
+    expect(rows[0]).toHaveTextContent("En producción");
     expect(rows[0]).toHaveTextContent("248.60 USD");
-    expect(rows[1]).toHaveTextContent("Completed");
-    expect(rows[2]).toHaveTextContent("Cancelled");
-    expect(rows[3]).toHaveTextContent("Reservation failed");
-    expect(rows[4]).toHaveTextContent("Confirmed");
+    expect(rows[1]).toHaveTextContent("Completado");
+    expect(rows[2]).toHaveTextContent("Cancelado");
+    expect(rows[3]).toHaveTextContent("Reserva fallida");
+    expect(rows[4]).toHaveTextContent("Confirmado");
     expect(rows[4]).not.toHaveTextContent("USD");
     expect(within(list).getByRole("link", { name: "Music box" })).toHaveAttribute(
       "href",
@@ -44,12 +44,12 @@ describe("order history", () => {
     server.use(...handlers);
     render(<OrderHistory pageSize={1} />);
     expect(await screen.findByText("Newest")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Siguiente" }));
     expect(await screen.findByText("Oldest")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(screen.getByRole("button", { name: "Siguiente" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Anterior" }));
     expect(await screen.findByText("Newest")).toBeInTheDocument();
     expect(requests).toEqual(["?page=1&page_size=1", "?page=2&page_size=1", "?page=1&page_size=1"]);
   });
@@ -57,7 +57,7 @@ describe("order history", () => {
   it("has an empty state", async () => {
     server.use(...orderHandlers({}).handlers);
     render(<OrderHistory />);
-    expect(await screen.findByText("You have not confirmed any order yet.")).toBeInTheDocument();
+    expect(await screen.findByText("Aún no has confirmado ningún pedido.")).toBeInTheDocument();
   });
 
   it("has an error state with a retry", async () => {
@@ -75,8 +75,8 @@ describe("order history", () => {
     render(<OrderHistory />);
     expect(await screen.findByText("Unexpected error.")).toBeInTheDocument();
     fail = false;
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("list", { name: "Orders" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(await screen.findByRole("list", { name: "Pedidos" })).toBeInTheDocument();
   });
 });
 
@@ -88,12 +88,12 @@ describe("order detail", () => {
     );
     render(<OrderDetail id={ORDER_ID} />);
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
-    expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
-    expect(screen.getByText(/November 27, 2026/)).toBeInTheDocument();
-    expect(screen.getByText("Total price:").closest("p")).toHaveTextContent("248.60 USD");
-    expect(screen.getByText("December 9, 2026")).toBeInTheDocument();
+    expect(screen.getAllByText("Confirmado").length).toBeGreaterThan(0);
+    expect(screen.getByText(/27 de noviembre de 2026/)).toBeInTheDocument();
+    expect(screen.getByText("Precio total:").closest("p")).toHaveTextContent("248.60 USD");
+    expect(screen.getByText("9 de diciembre de 2026")).toBeInTheDocument();
     expect(await screen.findByText("API disclaimer text.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View the quotation" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Ver la cotización" })).toHaveAttribute(
       "href",
       `/quotations/${QUOTATION_ID}`,
     );
@@ -106,14 +106,14 @@ describe("order detail", () => {
       }).handlers,
     );
     render(<OrderDetail id={ORDER_ID} />);
-    expect(await screen.findByText("The price is not available.")).toBeInTheDocument();
-    expect(screen.getByText("Estimate unavailable")).toBeInTheDocument();
+    expect(await screen.findByText("El precio no está disponible.")).toBeInTheDocument();
+    expect(screen.getByText("Estimación no disponible")).toBeInTheDocument();
   });
 
   it("says not found for an unknown or foreign order without more detail", async () => {
     server.use(...orderHandlers({}).handlers);
     render(<OrderDetail id="not-mine" />);
-    expect(await screen.findByText("Order not found")).toBeInTheDocument();
-    expect(screen.getByText("This order does not exist or is not yours.")).toBeInTheDocument();
+    expect(await screen.findByText("Pedido no encontrado")).toBeInTheDocument();
+    expect(screen.getByText("Este pedido no existe o no es tuyo.")).toBeInTheDocument();
   });
 });

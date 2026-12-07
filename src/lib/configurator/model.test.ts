@@ -79,7 +79,7 @@ describe("validateParameter (client mirror of the server rules)", () => {
     expect(validateParameter(def("width"), "790")?.code).toBe("OUT_OF_RANGE");
     expect(validateParameter(def("width"), "2010")?.code).toBe("OUT_OF_RANGE");
     expect(validateParameter(def("width"), "790")?.message).toBe(
-      "Enter a value from 800 to 2,000 mm.",
+      "Ingresa un valor de 800 a 2,000 mm.",
     );
   });
   it("NOT_IN_STEP counted from min", () => {

@@ -66,9 +66,9 @@ describe("login", () => {
     server.use(...authHandlers(createState()));
     withAuth(<LoginForm />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/account"));
     expect(getAccessToken()).toBe("token-1");
   });
@@ -78,9 +78,9 @@ describe("login", () => {
     server.use(...authHandlers(createState()));
     withAuth(<LoginForm />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/"));
   });
 
@@ -88,9 +88,9 @@ describe("login", () => {
     server.use(...authHandlers(createState()));
     withAuth(<LoginForm />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "wrong-password");
-    await user.click(screen.getByRole("button", { name: "Log in" }));
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "wrong-password");
+    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Invalid email or password.");
     expect(alert).toHaveTextContent("corr-123");
@@ -102,7 +102,7 @@ describe("login", () => {
     nav.search = "registered=1";
     server.use(...authHandlers(createState()));
     withAuth(<LoginForm />);
-    expect(screen.getByText("Account created. Log in to continue.")).toBeInTheDocument();
+    expect(screen.getByText("Cuenta creada. Inicia sesión para continuar.")).toBeInTheDocument();
   });
 });
 
@@ -111,10 +111,10 @@ describe("register", () => {
     server.use(...authHandlers(createState()));
     withAuth(<RegisterForm />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "a-long-password-1");
-    await user.click(screen.getByRole("button", { name: "Register" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ada Lovelace");
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "a-long-password-1");
+    await user.click(screen.getByRole("button", { name: "Registrarse" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login?registered=1"));
   });
 
@@ -122,13 +122,13 @@ describe("register", () => {
     server.use(...authHandlers(createState())); // an unexpected request would fail the test
     withAuth(<RegisterForm />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Name"), "Ada");
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "short");
-    await user.click(screen.getByRole("button", { name: "Register" }));
-    const field = screen.getByLabelText("Password");
+    await user.type(screen.getByLabelText("Nombre"), "Ada");
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "short");
+    await user.click(screen.getByRole("button", { name: "Registrarse" }));
+    const field = screen.getByLabelText("Contraseña");
     expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByText("Use at least 12 characters.")).toBeInTheDocument();
+    expect(screen.getByText("Usa al menos 12 caracteres.")).toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
   });
 
@@ -136,10 +136,10 @@ describe("register", () => {
     server.use(...authHandlers(createState()));
     withAuth(<RegisterForm />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Name"), "Ada");
-    await user.type(screen.getByLabelText("Email"), "taken@example.com");
-    await user.type(screen.getByLabelText("Password"), "a-long-password-1");
-    await user.click(screen.getByRole("button", { name: "Register" }));
+    await user.type(screen.getByLabelText("Nombre"), "Ada");
+    await user.type(screen.getByLabelText("Correo electrónico"), "taken@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "a-long-password-1");
+    await user.click(screen.getByRole("button", { name: "Registrarse" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("This email is already registered.");
     expect(alert).toHaveTextContent("corr-123");
@@ -152,11 +152,11 @@ describe("logout", () => {
     server.use(...authHandlers(state));
     withAuth(<Header />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar sesión" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login"));
     expect(state.refreshValid).toBe(false);
     expect(getAccessToken()).toBeNull();
-    expect(await screen.findByRole("link", { name: "Log in" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
   });
 });
 
@@ -177,15 +177,15 @@ describe("logout when the server is unreachable", () => {
     );
     withAuth(<Header />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Log out" }));
-    expect(await screen.findByText("You are still logged in")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Cerrar sesión" }));
+    expect(await screen.findByText("Tu sesión sigue abierta")).toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
     expect(state.refreshValid).toBe(true);
 
-    await user.click(screen.getByRole("button", { name: "Log out" }));
+    await user.click(screen.getByRole("button", { name: "Cerrar sesión" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login"));
     expect(state.refreshValid).toBe(false);
-    expect(screen.queryByText("You are still logged in")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tu sesión sigue abierta")).not.toBeInTheDocument();
   });
 });
 
@@ -201,7 +201,7 @@ describe("logout from a protected page", () => {
       </>,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar sesión" }));
     await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/login"));
     expect(nav.replace).not.toHaveBeenCalledWith(expect.stringContaining("next="));
   });
@@ -220,10 +220,10 @@ describe("token storage", () => {
       </>,
     );
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText("Email"), "ada@example.com");
-    await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
-    await user.click(screen.getByRole("button", { name: "Log in" }));
-    await user.click(await screen.findByRole("button", { name: "Log out" }));
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "correct-horse-battery");
+    await user.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar sesión" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login"));
 
     expect(setItem).not.toHaveBeenCalled();
