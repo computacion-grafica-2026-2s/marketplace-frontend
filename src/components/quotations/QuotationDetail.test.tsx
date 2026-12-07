@@ -177,7 +177,7 @@ describe("expiration", () => {
     expect(within(validity).getByText("Vence el")).toBeInTheDocument();
     // Date, time and a zone name such as UTC, GMT+1 or EST.
     expect(
-      within(validity).getByText(/\d+ de diciembre de 2026, \d+:\d{2}\s?[A-Z+\-0-9:]+/),
+      within(validity).getByText(/\d+ de diciembre de 2026(,| a las) \d+:\d{2}\s?[A-Z+\-0-9:]+/),
     ).toBeInTheDocument();
     expect(within(validity).getByText("Vence en 7 días 0 horas")).toBeInTheDocument();
     expect(within(validity).queryByText("Vencida")).not.toBeInTheDocument();
