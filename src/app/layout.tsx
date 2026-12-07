@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import type { ReactNode } from "react";
 import { Header } from "@/components/Header";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
@@ -20,10 +19,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // suppressHydrationWarning: the init script may change data-theme before React hydrates.
     <html lang="es" data-theme="dark" suppressHydrationWarning>
+      <head>
+        {/* Static constant, no user input. It must be a plain inline script in the HTML so it runs
+            before the first paint (next/script `beforeInteractive` runs after it). */}
+        {/* eslint-disable-next-line react/no-danger */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
-        <Script id="theme-init" strategy="beforeInteractive">
-          {THEME_INIT_SCRIPT}
-        </Script>
         <AuthProvider>
           <a href="#main" className="skip-link">
             Skip to content
