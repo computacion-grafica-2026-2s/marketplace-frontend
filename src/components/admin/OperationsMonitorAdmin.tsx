@@ -260,7 +260,7 @@ export function OperationsMonitorAdmin() {
         open={retryId !== null}
         title="Reintentar trabajo"
         message="¿Seguro que quieres reencolar este trabajo como PENDING con los intentos en 0?"
-        confirmLabel="Reencolar trabajo"
+        confirmLabel="Reintentar"
         busy={retryBusy}
         onConfirm={confirmRetry}
         onCancel={() => setRetryId(null)}
