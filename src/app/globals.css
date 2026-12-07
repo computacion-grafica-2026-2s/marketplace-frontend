@@ -1085,7 +1085,7 @@ select.input {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-accent-soft), #f5f3ff 55%, #ecfeff);
+  background: linear-gradient(135deg, var(--color-accent-soft), var(--color-surface));
   font-size: var(--text-lg);
   font-weight: 700;
   color: var(--color-accent);

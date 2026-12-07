@@ -56,4 +56,26 @@ describe("Header brand", () => {
     await user.click(screen.getByRole("button", { name: "Cambiar a tema oscuro" }));
     expect(document.documentElement).toHaveAttribute("data-theme", "dark");
   });
+
+  it("guarda el tema elegido en localStorage", async () => {
+    server.use(...authHandlers(createState({ refreshValid: false })));
+    document.documentElement.dataset.theme = "dark";
+    window.localStorage.removeItem("theme");
+    renderHeader();
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Cambiar a tema claro" }));
+    expect(window.localStorage.getItem("theme")).toBe("light");
+  });
+
+  it("muestra el tema ya aplicado a la página (guardado o del sistema)", async () => {
+    server.use(...authHandlers(createState({ refreshValid: false })));
+    document.documentElement.dataset.theme = "light";
+    renderHeader();
+
+    expect(
+      await screen.findByRole("button", { name: "Cambiar a tema oscuro" }),
+    ).toBeInTheDocument();
+    document.documentElement.dataset.theme = "dark";
+  });
 });

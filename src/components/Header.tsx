@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { applyTheme, useAppliedTheme } from "@/lib/theme";
 
 function NavLink({ href, children, icon }: { href: string; children: string; icon: IconName }) {
   const pathname = usePathname();
@@ -25,7 +26,8 @@ export function Header() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [logoutError, setLogoutError] = useState<unknown>(null);
-  const [darkTheme, setDarkTheme] = useState(true);
+  // The init script in layout.tsx may have switched the page to the saved or system theme.
+  const darkTheme = useAppliedTheme() === "dark";
 
   async function handleLogout() {
     setBusy(true);
@@ -41,9 +43,7 @@ export function Header() {
   }
 
   function toggleTheme() {
-    const nextDarkTheme = !darkTheme;
-    setDarkTheme(nextDarkTheme);
-    document.documentElement.dataset.theme = nextDarkTheme ? "dark" : "light";
+    applyTheme(darkTheme ? "light" : "dark");
   }
 
   return (
