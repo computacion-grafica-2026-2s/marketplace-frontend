@@ -15,6 +15,6 @@ const PARTS = [
 
 createRoot(document.getElementById("root")!).render(
   <main style={{ maxWidth: "48rem", margin: "1rem auto" }}>
-    <ModelViewer url={params.get("glb")} parts={PARTS} title="Mesa de prueba" />
+    <ModelViewer url={params.get("glb")} parts={PARTS} title="Mesa de prueba" debugPreserveBuffer />
   </main>,
 );

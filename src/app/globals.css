@@ -1909,6 +1909,10 @@ html[data-theme="dark"] .badge-warning {
   min-height: 16rem;
   max-height: 70vh;
 }
+.viewer3d-canvas:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
 .viewer3d-overlay {
   position: absolute;
   inset: 0;

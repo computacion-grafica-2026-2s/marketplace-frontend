@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { DEFAULT_VIEW, VIEW_PRESETS, viewAnnouncement, type ViewId } from "./viewPresets";
+import { safeHttpUrl } from "./urlSafety";
+import { ViewerLoadError } from "./viewerErrors";
 import { isWebGLAvailable } from "./webgl";
 import type { ViewerEngine } from "./viewerEngine";
 
@@ -23,10 +25,15 @@ export interface ModelViewerProps {
   /** Name of the product, used in the accessible description. */
   title: string;
   onError?: (error: Error) => void;
+  /** Largest GLB accepted, in bytes. Default 20 MB. */
+  maxBytes?: number;
+  /** Most triangles accepted. Default 500,000. */
+  maxTriangles?: number;
+  /** Test only: keeps the WebGL drawing buffer so e2e tests can read pixels. */
+  debugPreserveBuffer?: boolean;
 }
 
-type Status =
-  { phase: "loading" } | { phase: "ready" } | { phase: "error"; reason: "webgl" | "load" };
+type Status = { phase: "loading" } | { phase: "ready" } | { phase: "error"; message: string };
 
 const MESSAGES = {
   webgl:
@@ -52,7 +59,19 @@ export function ModelViewer(props: ModelViewerProps) {
   return <Viewer key={props.url} {...props} url={props.url} />;
 }
 
-function Viewer({ url, posterUrl, parts, title, onError }: ModelViewerProps & { url: string }) {
+const KEYBOARD_HELP =
+  "Visor 3D enfocado. Flechas para girar, más y menos para acercar o alejar, Inicio o 0 para restablecer la vista, del 1 al 4 para cambiar de vista.";
+
+function Viewer({
+  url,
+  posterUrl,
+  parts,
+  title,
+  onError,
+  maxBytes,
+  maxTriangles,
+  debugPreserveBuffer,
+}: ModelViewerProps & { url: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ViewerEngine | null>(null);
   const onErrorRef = useRef(onError);
@@ -72,29 +91,42 @@ function Viewer({ url, posterUrl, parts, title, onError }: ModelViewerProps & { 
     const controller = new AbortController();
     let engine: ViewerEngine | null = null;
 
-    const fail = (reason: "webgl" | "load", error: Error) => {
+    const fail = (message: string, error: Error) => {
       engine?.dispose();
       engineRef.current = null;
-      setStatus({ phase: "error", reason });
+      setStatus({ phase: "error", message });
       onErrorRef.current?.(error);
     };
 
     (async () => {
       if (!isWebGLAvailable()) {
-        fail("webgl", new Error("WebGL is not available"));
+        fail(MESSAGES.webgl, new Error("WebGL is not available"));
         return;
       }
       try {
         const { createViewerEngine } = await import("./viewerEngine");
         if (controller.signal.aborted) return;
-        engine = createViewerEngine({ container, prefersReducedMotion: reducedMotion });
+        try {
+          engine = createViewerEngine({
+            container,
+            prefersReducedMotion: reducedMotion,
+            maxBytes,
+            maxTriangles,
+            debugPreserveBuffer,
+          });
+        } catch (error) {
+          // The renderer could not create its WebGL context: same message as "no WebGL".
+          fail(MESSAGES.webgl, error instanceof Error ? error : new Error(String(error)));
+          return;
+        }
         engineRef.current = engine;
         await engine.load(url, controller.signal);
         if (controller.signal.aborted) return;
         setStatus({ phase: "ready" });
       } catch (error) {
         if (controller.signal.aborted) return;
-        fail("load", error instanceof Error ? error : new Error(String(error)));
+        const failure = error instanceof Error ? error : new Error(String(error));
+        fail(failure instanceof ViewerLoadError ? failure.userMessage : MESSAGES.load, failure);
       }
     })();
 
@@ -103,9 +135,12 @@ function Viewer({ url, posterUrl, parts, title, onError }: ModelViewerProps & { 
       engine?.dispose();
       engineRef.current = null;
     };
+    // The limits are read when the viewer mounts; a different model remounts it (key={url}).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url]);
 
   const ready = status.phase === "ready";
+  const safePoster = posterUrl ? safeHttpUrl(posterUrl) : null;
 
   function selectView(id: ViewId) {
     engineRef.current?.setView(id);
@@ -131,15 +166,44 @@ function Viewer({ url, posterUrl, parts, title, onError }: ModelViewerProps & { 
     setAnnouncement(visible ? `${label}: visible` : `${label}: oculta`);
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!ready || event.target !== event.currentTarget) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const engine = engineRef.current;
+    if (!engine) return;
+    const { key } = event;
+    const preset = VIEW_PRESETS["1234".indexOf(key)];
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      engine.orbit(key === "ArrowLeft" ? -1 : 1, 0);
+      setAnnouncement("Modelo girado");
+    } else if (key === "ArrowUp" || key === "ArrowDown") {
+      engine.orbit(0, key === "ArrowUp" ? -1 : 1);
+      setAnnouncement("Modelo inclinado");
+    } else if (key === "+" || key === "=") {
+      engine.zoom(1);
+      setAnnouncement("Acercando");
+    } else if (key === "-" || key === "_") {
+      engine.zoom(-1);
+      setAnnouncement("Alejando");
+    } else if (key === "Home" || key === "0") {
+      resetView();
+    } else if (key.length === 1 && preset) {
+      selectView(preset.id);
+    } else {
+      return;
+    }
+    event.preventDefault();
+  }
+
   if (status.phase === "error") {
     return (
       <section className="viewer3d" aria-label={`Visor 3D: ${title}`}>
-        <Alert variant="error">{MESSAGES[status.reason]}</Alert>
-        {posterUrl ? (
+        <Alert variant="error">{status.message}</Alert>
+        {safePoster ? (
           <div className="viewer3d-poster">
             {/* Presigned URL of another origin: next/image would need its host configured. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={posterUrl} alt={`Vista previa de ${title}`} />
+            <img src={safePoster} alt={`Vista previa de ${title}`} />
           </div>
         ) : null}
       </section>
@@ -152,9 +216,15 @@ function Viewer({ url, posterUrl, parts, title, onError }: ModelViewerProps & { 
         <div
           ref={containerRef}
           className="viewer3d-canvas"
-          role="img"
+          role="group"
+          aria-roledescription="visor 3D"
           aria-label={`Modelo 3D de ${title}`}
           aria-describedby={helpId}
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+          onFocus={(event) => {
+            if (event.target === event.currentTarget && ready) setAnnouncement(KEYBOARD_HELP);
+          }}
         />
         {status.phase === "loading" ? (
           <div className="viewer3d-overlay">
@@ -164,7 +234,9 @@ function Viewer({ url, posterUrl, parts, title, onError }: ModelViewerProps & { 
       </div>
       <p id={helpId} className="viewer3d-help">
         Arrastra para girar, usa la rueda para acercar o alejar y mueve dos dedos para acercar y
-        desplazar. Con el ratón, el botón derecho desplaza el modelo.
+        desplazar. Con el ratón, el botón derecho desplaza el modelo. Con el teclado, enfoca el
+        visor: las flechas giran, + y - acercan y alejan, Inicio o 0 restablece la vista y del 1 al
+        4 cambian de vista.
       </p>
       <div className="viewer3d-toolbar" role="group" aria-label="Vistas del modelo">
         {VIEW_PRESETS.map((preset) => (
