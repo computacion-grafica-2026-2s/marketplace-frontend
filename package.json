@@ -17,12 +17,14 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "api:generate": "node scripts/api-generate.mjs",
-    "api:check": "node scripts/api-generate.mjs && git diff --exit-code -- src/lib/api/schema.d.ts"
+    "api:check": "node scripts/api-generate.mjs && git diff --exit-code -- src/lib/api/schema.d.ts",
+    "make:sample-glb": "node scripts/make-sample-glb.mjs"
   },
   "dependencies": {
     "next": "^16.4.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
@@ -32,6 +34,7 @@
     "@types/node": "^22",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
