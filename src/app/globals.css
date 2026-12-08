@@ -1890,3 +1890,75 @@ html[data-theme="dark"] .badge-warning {
     transform: none;
   }
 }
+/* 3D viewer */
+.viewer3d {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.viewer3d-stage {
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+.viewer3d-canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 16rem;
+  max-height: 70vh;
+}
+.viewer3d-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-muted);
+}
+.viewer3d-help {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.viewer3d-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.viewer3d-btn {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+}
+.viewer3d-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.viewer3d-parts {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+.viewer3d-parts legend {
+  padding: 0 var(--space-2);
+  font-weight: 650;
+}
+.viewer3d-part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+.viewer3d-poster img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+}
