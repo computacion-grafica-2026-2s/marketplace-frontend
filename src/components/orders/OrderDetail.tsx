@@ -12,6 +12,7 @@ import { getQuotation } from "@/lib/api/quotations";
 import type { Order } from "@/lib/api/types";
 import { formatDateOnly, formatDateTimeWithZone } from "@/lib/datetime";
 import { formatMoney } from "@/lib/money";
+import { estimateDisclaimerText } from "@/lib/quotations/snapshotText";
 import { useResource } from "@/lib/useResource";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 
@@ -72,7 +73,7 @@ export function OrderSummary({
             <strong>Estimación no disponible</strong>
           </p>
         )}
-        {disclaimer ? <p className="muted disclaimer">{disclaimer}</p> : null}
+        {disclaimer ? <p className="muted disclaimer">{estimateDisclaimerText(disclaimer)}</p> : null}
       </Card>
       <p>
         <Link href={`/quotations/${encodeURIComponent(order.quotation_id)}`}>
