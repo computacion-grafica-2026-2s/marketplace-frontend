@@ -140,8 +140,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log("Ninguna página importa el visor.");
   }
   for (const page of viewerPages) {
+    // "sin Three.js" is printed only when the check for this page passed.
+    const verdict = page.offenders.length === 0 ? "sin Three.js" : "CON Three.js";
     console.log(
-      `Página con visor ${page.route}: JS inicial ${kb(page.bytes)} kB (${kb(page.gzip)} kB gzip) en ${page.chunks.length} chunks, sin Three.js`,
+      `Página con visor ${page.route}: JS inicial ${kb(page.bytes)} kB (${kb(page.gzip)} kB gzip) en ${page.chunks.length} chunks, ${verdict}`,
     );
   }
   const plain = result.pages.find((page) => page.route === "/");
