@@ -63,7 +63,7 @@ describe("a calculated quotation", () => {
     const text = "Custom disclaimer from the API (not the default one). Dates may move.";
     await renderDetail({ estimate_disclaimer: text });
     expect(screen.getByText(text)).toBeInTheDocument();
-    expect(screen.queryByText(/not a carrier commitment/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/La fecha de entrega es una estimación en días hábiles/)).not.toBeInTheDocument();
   });
   it("shows the known English estimate notice in Spanish", async () => {
     await renderDetail();
@@ -153,7 +153,7 @@ describe("estimate unavailable", () => {
     expect(within(estimate).getByText("Estimación no disponible")).toBeInTheDocument();
     expect(within(estimate).queryByText(/Entrega estimada/)).not.toBeInTheDocument();
     expect(within(estimate).queryByLabelText("Días hábiles por etapa")).not.toBeInTheDocument();
-    expect(within(estimate).getByText(/not a carrier commitment/)).toBeInTheDocument();
+    expect(within(estimate).getByText(/La fecha de entrega es una estimación en días hábiles/)).toBeInTheDocument();
     expect(screen.getByText("El precio aún no está disponible.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Estamos revisando tu solicitud")).toBeInTheDocument();
