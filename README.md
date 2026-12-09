@@ -23,6 +23,7 @@ Environment variables (see `.env.example`):
 | `NEXT_PUBLIC_API_BASE_URL` | browser, inlined at build time | `/api/v1`                                         | API base URL used by the browser. Relative: the browser only talks to the frontend origin. Never put secrets in it. |
 | `BACKEND_INTERNAL_URL`     | server, read at run time       | `http://localhost:8000` (only outside production) | Backend origin the Next.js server proxies `/api/v1/*` to. Required in production.                                   |
 | `PROXY_SHARED_SECRET`      | server, read at run time       | unset                                             | Sent to the backend as `X-Proxy-Secret` when set. Never `NEXT_PUBLIC_*`.                                            |
+| `PROXY_MAX_BODY_BYTES`     | server, read at run time       | `2097152` (2 MB)                                  | Maximum request body the proxy accepts; larger bodies get 413 `PAYLOAD_TOO_LARGE`.                                  |
 
 ## Scripts
 
@@ -171,10 +172,21 @@ Now the browser only talks to the frontend origin. The route handler `src/app/ap
 
 - Forwarded from the browser request: method, path and query, body (streamed), `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Cookie`, `Idempotency-Key`, `If-Match`, `If-None-Match`, `User-Agent`, `X-Request-ID`, `X-Correlation-ID`.
 - Everything else is dropped, including any client `X-Forwarded-*`, `X-Real-IP`, `Host` and `X-Proxy-Secret`.
-- `X-Forwarded-For`: exactly one address, the client IP seen by the frontend. It is `X-Real-IP` (set by the Railway edge) if it is a valid IP, otherwise the last valid entry of the incoming `X-Forwarded-For` (the edge appends the address it saw, so entries to the left can be forged). Omitted if there is no valid address. Outside an edge proxy (`npm run dev`, Compose) the client controls those headers, so the address is only trustworthy behind the Railway edge.
+- `X-Forwarded-For`: exactly one address, the **last element** of the incoming `X-Forwarded-For` (the one appended by the closest trusted hop, the Railway edge), if it is a valid IP. Nothing else is used: `X-Real-IP` and the elements to the left can be chosen by the client and are ignored, and there is no fallback to earlier elements. If the last element is not a valid IP (empty, port, IPv6 zone such as `%eth0`, garbage, longer than 45 characters) no `X-Forwarded-For` is sent and the backend uses the peer address. IPv6 is normalised like the backend does. Repeated header lines count as one comma-joined list.
 - `X-Proxy-Secret: $PROXY_SHARED_SECRET`, only when the variable is set and not empty. It is server only and never reaches the browser.
 - Response: status, body and headers come back as sent by the backend, except hop-by-hop headers and `Content-Encoding`/`Content-Length` (the body is decoded by the proxy). Each `Set-Cookie` is returned unchanged (`Path`, `HttpOnly`, `SameSite`, `Secure`). Redirects are not followed and are returned as they are.
-- Limits: only `/api/v1/<something>` is forwarded. Paths with `.` or `..` segments, empty segments (`//`), encoded `/`, `\` or `.`, or control characters get 404. The destination is always the origin of `BACKEND_INTERNAL_URL`. Timeout of 30 s (504 `UPSTREAM_TIMEOUT`); an unreachable backend gives 502 `UPSTREAM_UNAVAILABLE`, in the usual error envelope. The proxy never logs bodies, tokens, cookies, URLs or query strings.
+- Limits: only `/api/v1/<something>` is forwarded. Paths with `.` or `..` segments, empty segments (`//`), encoded `/`, `\` or `.`, or control characters get 404. The destination is always the origin of `BACKEND_INTERNAL_URL`. The 30 s timeout covers only the wait for the start of the response (status and headers; 504 `UPSTREAM_TIMEOUT`). Once the response starts, the body streams without a time limit, so a long download is not cut. Request bodies larger than `PROXY_MAX_BODY_BYTES` (default 2 MB) get 413 `PAYLOAD_TOO_LARGE` in the error envelope (checked on `Content-Length` and while streaming). A slow upload is not time limited either; the backend and Railway apply their own limits. an unreachable backend gives 502 `UPSTREAM_UNAVAILABLE`, in the usual error envelope. The proxy never logs bodies, tokens, cookies, URLs or query strings.
+
+### Trust, secret and deployment checklist
+
+- **The client IP is only reliable behind the Railway edge.** The proxy trusts the last element of `X-Forwarded-For`, which the edge appends. If the frontend is reachable directly (`npm run dev`, Compose, a service with no edge in front) the client controls that header. If another proxy or CDN sits between the edge and the frontend, the last element is that hop's address and all clients would share one rate limit.
+- **Missing `PROXY_SHARED_SECRET`.** Without it the proxy sends no `X-Proxy-Secret`, the backend ignores `X-Forwarded-For` and sees the frontend IP for every client, so the per-IP limits (login, registration) become global. With `NODE_ENV=production` the proxy logs one warning (`api-proxy: PROXY_SHARED_SECRET is not set ...`) on first use, with no sensitive data. Traffic is not blocked.
+- **Retire the backend public domain** (or leave it without traffic). While it is active the shared secret can be bypassed by anyone who learns it, and the limits would use whatever IP that route reports.
+- **`PROXY_MAX_BODY_BYTES`** (server, optional, default `2097152`): maximum request body size.
+- Checklist after each deployment:
+  1. Both services have the same `PROXY_SHARED_SECRET` and the frontend logs no missing-secret warning.
+  2. Send `curl -i -H 'X-Real-IP: 9.9.9.9' -H 'X-Forwarded-For: 9.9.9.9' https://<frontend-public-url>/api/v1/...` and check that the backend limits do not use `9.9.9.9` (repeat failed logins from that address and see that your real IP is the one limited).
+  3. Check that the backend public URL no longer answers, or is unused.
 
 ### CORS
 
