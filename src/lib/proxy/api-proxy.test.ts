@@ -251,7 +251,7 @@ describe("missing PROXY_SHARED_SECRET", () => {
       String(call[0]).includes("PROXY_SHARED_SECRET"),
     );
     expect(warnings).toHaveLength(1);
-    expect(String(warnings[0][0])).not.toContain("1.2.3.4");
+    expect(String(warnings[0]?.[0])).not.toContain("1.2.3.4");
   });
   it("does not warn outside production or when the secret is set", async () => {
     upstreamOk();

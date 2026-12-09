@@ -24,6 +24,7 @@ Environment variables (see `.env.example`):
 | `BACKEND_INTERNAL_URL`     | server, read at run time       | `http://localhost:8000` (only outside production) | Backend origin the Next.js server proxies `/api/v1/*` to. Required in production.                                   |
 | `PROXY_SHARED_SECRET`      | server, read at run time       | unset                                             | Sent to the backend as `X-Proxy-Secret` when set. Never `NEXT_PUBLIC_*`.                                            |
 | `PROXY_MAX_BODY_BYTES`     | server, read at run time       | `2097152` (2 MB)                                  | Maximum request body the proxy accepts; larger bodies get 413 `PAYLOAD_TOO_LARGE`.                                  |
+| `PROXY_MAX_BODY_BYTES`     | server, read at run time       | `2097152` (2 MB)                                  | Maximum request body the proxy accepts; larger bodies get 413 `PAYLOAD_TOO_LARGE`.                                  |
 
 ## Scripts
 
