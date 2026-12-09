@@ -1,4 +1,6 @@
-const DEFAULT_API_BASE_URL = "http://localhost:8000/api/v1";
+// Relative on purpose: the browser talks to its own origin and the Next.js server proxies
+// /api/v1/* to the backend (see src/lib/proxy/api-proxy.ts).
+const DEFAULT_API_BASE_URL = "/api/v1";
 
 /** Browser-safe API base URL (no trailing slash). Read lazily so tests can override it. */
 export function getApiBaseUrl(): string {

@@ -99,7 +99,7 @@ function issue(res, email) {
     res,
     200,
     { access_token: access, token_type: "bearer", expires_in: 900 },
-    { "Set-Cookie": `refresh_token=${refresh}; Path=/; HttpOnly; SameSite=Lax` },
+    { "Set-Cookie": `refresh_token=${refresh}; Path=/api/v1/auth; HttpOnly; SameSite=Lax` },
   );
 }
 
@@ -459,6 +459,51 @@ const server = createServer(async (req, res) => {
     return res.end(POSTER_PNG);
   }
   if (path === `${BASE}/health`) return send(res, 200, { status: "ok" });
+  // Test-only endpoints for e2e/api-proxy.spec.ts: they show what the proxy forwarded.
+  if (path === `${BASE}/__mock/echo`) {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const seen = {};
+    for (const name of [
+      "authorization",
+      "cookie",
+      "content-type",
+      "idempotency-key",
+      "x-request-id",
+      "x-forwarded-for",
+      "x-proxy-secret",
+    ]) {
+      if (req.headers[name] !== undefined) seen[name] = req.headers[name];
+    }
+    return send(res, 200, { method: req.method, headers: seen, body: raw });
+  }
+  if (path === `${BASE}/__mock/redirect`) {
+    res.writeHead(302, { Location: "/api/v1/health" });
+    return res.end();
+  }
+  if (path === `${BASE}/__mock/cookies`) {
+    return send(
+      res,
+      200,
+      { ok: true },
+      {
+        "Set-Cookie": [
+          "probe_a=1; Path=/api/v1/auth; HttpOnly; SameSite=Lax; Secure; Max-Age=60",
+          "probe_b=2; Path=/api/v1/auth; HttpOnly; SameSite=Strict",
+        ],
+      },
+    );
+  }
+  if (path === `${BASE}/__mock/error`) {
+    return send(res, 503, {
+      error: {
+        code: "MOCK_UNAVAILABLE",
+        message: "Mock failure.",
+        correlation_id: "c-1",
+        details: [],
+      },
+    });
+  }
   if (req.method === "POST" && path === `${BASE}/auth/register`) {
     const { name, email, password } = await readBody(req);
     if (!name || !email || typeof password !== "string" || password.length < 12) {
@@ -487,7 +532,7 @@ const server = createServer(async (req, res) => {
   if (req.method === "POST" && path === `${BASE}/auth/logout`) {
     refreshTokens.delete(cookie(req, "refresh_token"));
     return send(res, 204, undefined, {
-      "Set-Cookie": "refresh_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+      "Set-Cookie": "refresh_token=; Path=/api/v1/auth; HttpOnly; SameSite=Lax; Max-Age=0",
     });
   }
   if (req.method === "GET" && path === `${BASE}/auth/me`) {

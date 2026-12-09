@@ -16,7 +16,15 @@ cp .env.example .env.local   # then edit if the API is not on localhost:8000
 npm run dev                  # http://localhost:3000
 ```
 
-`NEXT_PUBLIC_API_BASE_URL` is the only environment variable. It must be browser-safe because Next.js inlines `NEXT_PUBLIC_*` values into the bundle at build time. Never put secrets in it.
+Environment variables (see `.env.example`):
+
+| Variable                   | Where                          | Default                                           | Purpose                                                                                                             |
+| -------------------------- | ------------------------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | browser, inlined at build time | `/api/v1`                                         | API base URL used by the browser. Relative: the browser only talks to the frontend origin. Never put secrets in it. |
+| `BACKEND_INTERNAL_URL`     | server, read at run time       | `http://localhost:8000` (only outside production) | Backend origin the Next.js server proxies `/api/v1/*` to. Required in production.                                   |
+| `PROXY_SHARED_SECRET`      | server, read at run time       | unset                                             | Sent to the backend as `X-Proxy-Secret` when set. Never `NEXT_PUBLIC_*`.                                            |
+| `PROXY_MAX_BODY_BYTES`     | server, read at run time       | `2097152` (2 MB)                                  | Maximum request body the proxy accepts; larger bodies get 413 `PAYLOAD_TOO_LARGE`.                                  |
+| `PROXY_MAX_BODY_BYTES`     | server, read at run time       | `2097152` (2 MB)                                  | Maximum request body the proxy accepts; larger bodies get 413 `PAYLOAD_TOO_LARGE`.                                  |
 
 ## Scripts
 
@@ -57,7 +65,7 @@ When the backend is the source of truth, change the default in `scripts/api-gene
 - `src/lib/money.ts`: the single formatter for decimal strings. It works on strings only, never converts to floating point, never rounds.
 - `src/lib/decimal.ts`: exact comparison and min, max and step checks on decimal strings (BigInt-scaled integers).
 
-The browser calls the API directly, so the backend must allow the frontend origin in CORS with credentials (`CORS_ALLOWED_ORIGINS`).
+The browser calls only its own origin (`/api/v1/...`) and the Next.js server forwards the call to the backend (see "Same-origin API proxy"), so the API needs no CORS configuration for the frontend. The bucket that serves the 3D models still needs CORS (see the 3D viewer sections).
 
 ## Auth and protected routes
 
@@ -67,8 +75,8 @@ Pages under `src/app/(protected)/` are wrapped by `RequireAuth`. Without a sessi
 
 - Unit and component tests (`npm test`) run the real fetch wrapper against MSW handlers that mirror the auth contract (`src/test/api-mock.ts`). They cover bearer attach, refresh once on 401, shared refresh, no retry loop, error envelope, route protection, login, register, logout, and that localStorage/sessionStorage/cookies are never used.
 - Playwright: `e2e/auth-smoke.spec.ts` (redirect of anonymous users, register, login, reload restoring the session, logout) and `e2e/catalog-configurator.spec.ts` (dashboard, product page, valid 1200 and server `NOT_IN_STEP` for 1205 on the seeded INTERIOR_STUDY product). `e2e/quotation-flow.spec.ts` covers the quotation flow (F3): the scripted pipeline against the mock API, and one test against the real backend. The real backend allows 5 registrations per hour per IP and each test registers its own user, so a full real-backend run needs a fresh backend process (or 3 registrations left). `e2e/confirmation-flow.spec.ts` covers F4 (see the F4 section).
-  - Mock mode (default): `npx playwright install chromium` once, then `npm run test:e2e`. Playwright starts `e2e/mock-api.mjs` (port 4010) and `next dev` (port 3000) wired to it.
-  - Real backend: start the stack (for example the platform Compose file, frontend on `http://localhost:3000`, built with the matching `NEXT_PUBLIC_API_BASE_URL`), then run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. No servers are started in this mode.
+  - Mock mode (default): `npx playwright install chromium` once, then `npm run test:e2e`. Playwright starts `e2e/mock-api.mjs` (port 4010) and `next dev` (port 3000, or `E2E_APP_PORT`) with `BACKEND_INTERNAL_URL` pointing at the mock, so every API call goes through the proxy like in production. `e2e/api-proxy.spec.ts` covers the proxy end to end, including a reload that keeps the session through the refresh cookie. The unit tests of the proxy are in `src/lib/proxy/api-proxy.test.ts`.
+  - Real backend: start the stack (for example the platform Compose file, frontend on `http://localhost:3000`, with `BACKEND_INTERNAL_URL=http://backend:8000`), then run `E2E_BASE_URL=http://localhost:3000 npm run test:e2e`. No servers are started in this mode.
 
 ## Catalog and configurator (F2)
 
@@ -143,14 +151,56 @@ Three.js component. `import { ModelViewer } from "@/components/viewer3d/ModelVie
 - **Under the viewer**: "El PDF 3D del correo se abre mejor con Adobe Acrobat Reader en un computador." is shown whenever a model is displayed.
 - **E2E**: `e2e/mock-api.mjs` serves a model for the music box (the sample GLB, from its own origin with CORS) and answers 404 `MODEL_NOT_AVAILABLE` for the other products. `e2e/model-preview.spec.ts` (mock mode only) covers the viewer, the parts panel, a second request after changing an option, a product without a model, and 390 px light and dark with no horizontal overflow. Headless Chromium renders WebGL (SwiftShader) in the normal mode, so no separate project is needed.
 
+## Same-origin API proxy and deployment
+
+On Railway the frontend and the backend live on different subdomains of `up.railway.app`, which is a public suffix, so browsers treat them as different sites. The refresh cookie of the backend is `SameSite=Lax` and `HttpOnly`, and the browser does not send it on cross-site `fetch` calls. Login worked (the access token is in memory), but a page reload called `POST /auth/refresh` without the cookie and sent the user back to the login page.
+
+Now the browser only talks to the frontend origin. The route handler `src/app/api/v1/[...path]/route.ts` (logic in `src/lib/proxy/api-proxy.ts`) forwards `/api/v1/*` to `${BACKEND_INTERNAL_URL}/api/v1/*` over the private network. The cookie is set on the frontend host, there is no cross-site cookie, and the API needs no CORS for the frontend. No custom domain is needed.
+
+**Route handler instead of `rewrites`.** With `output: "standalone"`, `rewrites()` is evaluated at build time and the destination is frozen in the image, so the backend URL would have to be a build argument and a change of backend address would need a rebuild. The route handler reads `BACKEND_INTERNAL_URL` on every request (`dynamic = "force-dynamic"`). It also lets the proxy build the trusted headers, set a timeout, return a JSON error envelope on upstream failures, and reject paths itself.
+
+### Variables
+
+| Variable                   | Compose                                  | Railway (frontend service)                                                           |
+| -------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `BACKEND_INTERNAL_URL`     | `http://backend:8000`                    | `http://<backend-service>.railway.internal:<port>` (the port the backend listens on) |
+| `PROXY_SHARED_SECRET`      | same value as the backend's proxy secret | same value as the backend (use a Railway reference variable)                         |
+| `NEXT_PUBLIC_API_BASE_URL` | omit (defaults to `/api/v1`)             | omit, or delete the old backend URL build variable                                   |
+
+`BACKEND_INTERNAL_URL` and `PROXY_SHARED_SECRET` are runtime variables: they are not build arguments and are not needed at build time. In Railway, remove any `NEXT_PUBLIC_API_BASE_URL` that points at the backend public URL, then redeploy the frontend (the value is inlined at build time). Without `BACKEND_INTERNAL_URL` in production every API call answers 502 `UPSTREAM_NOT_CONFIGURED`. The backend public domain can stay, but the frontend no longer uses it.
+
+### Header contract (frontend to backend)
+
+- Forwarded from the browser request: method, path and query, body (streamed), `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Cookie`, `Idempotency-Key`, `If-Match`, `If-None-Match`, `User-Agent`, `X-Request-ID`, `X-Correlation-ID`.
+- Everything else is dropped, including any client `X-Forwarded-*`, `X-Real-IP`, `Host` and `X-Proxy-Secret`.
+- `X-Forwarded-For`: exactly one address, the **last element** of the incoming `X-Forwarded-For` (the one appended by the closest trusted hop, the Railway edge), if it is a valid IP. Nothing else is used: `X-Real-IP` and the elements to the left can be chosen by the client and are ignored, and there is no fallback to earlier elements. If the last element is not a valid IP (empty, port, IPv6 zone such as `%eth0`, garbage, longer than 45 characters) no `X-Forwarded-For` is sent and the backend uses the peer address. IPv6 is normalised like the backend does. Repeated header lines count as one comma-joined list.
+- `X-Proxy-Secret: $PROXY_SHARED_SECRET`, only when the variable is set and not empty. It is server only and never reaches the browser.
+- Response: status, body and headers come back as sent by the backend, except hop-by-hop headers and `Content-Encoding`/`Content-Length` (the body is decoded by the proxy). Each `Set-Cookie` is returned unchanged (`Path`, `HttpOnly`, `SameSite`, `Secure`). Redirects are not followed and are returned as they are.
+- Limits: only `/api/v1/<something>` is forwarded. Paths with `.` or `..` segments, empty segments (`//`), encoded `/`, `\` or `.`, or control characters get 404. The destination is always the origin of `BACKEND_INTERNAL_URL`. The 30 s timeout covers only the wait for the start of the response (status and headers; 504 `UPSTREAM_TIMEOUT`). Once the response starts, the body streams without a time limit, so a long download is not cut. Request bodies larger than `PROXY_MAX_BODY_BYTES` (default 2 MB) get 413 `PAYLOAD_TOO_LARGE` in the error envelope (checked on `Content-Length` and while streaming). A slow upload is not time limited either; the backend and Railway apply their own limits. an unreachable backend gives 502 `UPSTREAM_UNAVAILABLE`, in the usual error envelope. The proxy never logs bodies, tokens, cookies, URLs or query strings.
+
+### Trust, secret and deployment checklist
+
+- **The client IP is only reliable behind the Railway edge.** The proxy trusts the last element of `X-Forwarded-For`, which the edge appends. If the frontend is reachable directly (`npm run dev`, Compose, a service with no edge in front) the client controls that header. If another proxy or CDN sits between the edge and the frontend, the last element is that hop's address and all clients would share one rate limit.
+- **Missing `PROXY_SHARED_SECRET`.** Without it the proxy sends no `X-Proxy-Secret`, the backend ignores `X-Forwarded-For` and sees the frontend IP for every client, so the per-IP limits (login, registration) become global. With `NODE_ENV=production` the proxy logs one warning (`api-proxy: PROXY_SHARED_SECRET is not set ...`) on first use, with no sensitive data. Traffic is not blocked.
+- **Retire the backend public domain** (or leave it without traffic). While it is active the shared secret can be bypassed by anyone who learns it, and the limits would use whatever IP that route reports.
+- **`PROXY_MAX_BODY_BYTES`** (server, optional, default `2097152`): maximum request body size.
+- Checklist after each deployment:
+  1. Both services have the same `PROXY_SHARED_SECRET` and the frontend logs no missing-secret warning.
+  2. Send `curl -i -H 'X-Real-IP: 9.9.9.9' -H 'X-Forwarded-For: 9.9.9.9' https://<frontend-public-url>/api/v1/...` and check that the backend limits do not use `9.9.9.9` (repeat failed logins from that address and see that your real IP is the one limited).
+  3. Check that the backend public URL no longer answers, or is unused.
+
+### CORS
+
+The API no longer needs `CORS_ALLOWED_ORIGINS` for the frontend. CORS is still required on the model bucket (the GLB is fetched from the browser with `mode: "cors"` and `credentials: "omit"`, unchanged).
+
 ## Docker
 
 ```bash
-docker build --build-arg NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1 -t marketplace-frontend .
-docker run --rm -p 3000:3000 marketplace-frontend
+docker build -t marketplace-frontend .
+docker run --rm -p 3000:3000 -e BACKEND_INTERNAL_URL=http://host.docker.internal:8000 marketplace-frontend
 ```
 
-The API URL is fixed at build time.
+`NEXT_PUBLIC_API_BASE_URL` (default `/api/v1`) is fixed at build time. `BACKEND_INTERNAL_URL` and `PROXY_SHARED_SECRET` are read when the container runs.
 
 ## Design tokens and components
 
