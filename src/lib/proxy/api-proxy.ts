@@ -11,7 +11,8 @@ type EnvLike = Record<string, string | undefined>;
 
 const API_PREFIX = "/api/v1/";
 const DEFAULT_DEV_BACKEND = "http://localhost:8000";
-/** Upper bound for one upstream request, in milliseconds. */
+/** Upper bound to receive the start of the upstream response (status and headers), in
+ * milliseconds. It does not cut the body once it has started. */
 export const UPSTREAM_TIMEOUT_MS = 30_000;
 
 /** Request headers copied to the backend. Everything else, including client-sent
@@ -54,6 +55,10 @@ function errorResponse(status: number, code: string, message: string): Response 
   );
 }
 
+function tooLarge(): Response {
+  return errorResponse(413, "PAYLOAD_TOO_LARGE", "El cuerpo de la petición es demasiado grande.");
+}
+
 /** Returns the backend origin from BACKEND_INTERNAL_URL, or null when it is missing or invalid. */
 export function getBackendOrigin(env: EnvLike = process.env): string | null {
   const raw = env.BACKEND_INTERNAL_URL?.trim() || "";
@@ -88,26 +93,56 @@ export function safeUpstreamPath(requestUrl: string): string | null {
   return pathname + search;
 }
 
+const MAX_IP_LENGTH = 45;
+
+/** Same rules as the backend (`client_ip.py`): no zones, ports, empty or garbage; IPv6 normalised. */
 function validIp(value: string | null | undefined): string | null {
   const candidate = value?.trim();
-  return candidate && isIP(candidate) ? candidate : null;
+  if (!candidate || candidate.length > MAX_IP_LENGTH || candidate.includes("%")) return null;
+  const version = isIP(candidate);
+  if (version === 0) return null;
+  if (version === 4) return candidate;
+  try {
+    // The URL parser normalises IPv6 (compressed, lower case), like Python's ipaddress.
+    return new URL(`http://[${candidate}]`).hostname.slice(1, -1);
+  } catch {
+    return null;
+  }
 }
 
 /**
- * The client IP as seen by the frontend, or null. Preference order:
- * 1. `X-Real-IP`, which the Railway edge sets itself.
- * 2. The last valid entry of `X-Forwarded-For`: the edge appends the address it saw, so entries
- *    to the left can be forged by the client and the rightmost one is the only trustworthy one.
+ * The client IP as seen by the frontend, or null: only the last element of the incoming
+ * `X-Forwarded-For`, the one added by the closest trusted hop (the Railway edge). Everything to
+ * its left, and `X-Real-IP`, can be chosen by the client and is ignored. If the last element is
+ * not a valid IP the result is null (no fallback to earlier elements).
+ * Repeated header lines reach us already joined with commas.
  */
 export function clientIp(headers: Headers): string | null {
-  const real = validIp(headers.get("x-real-ip"));
-  if (real) return real;
-  const parts = (headers.get("x-forwarded-for") ?? "").split(",");
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    const ip = validIp(parts[i]);
-    if (ip) return ip;
-  }
-  return null;
+  const last = (headers.get("x-forwarded-for") ?? "").split(",").at(-1);
+  return validIp(last);
+}
+
+let warnedMissingSecret = false;
+
+/** Resets the one-time warning. For tests only. */
+export function resetProxyWarnings(): void {
+  warnedMissingSecret = false;
+}
+
+function warnIfSecretMissing(env: EnvLike): void {
+  if (env.PROXY_SHARED_SECRET || env.NODE_ENV !== "production" || warnedMissingSecret) return;
+  warnedMissingSecret = true;
+  console.error(
+    "api-proxy: PROXY_SHARED_SECRET is not set; the backend will see the frontend IP for every client",
+  );
+}
+
+const DEFAULT_MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+/** Maximum request body size in bytes (`PROXY_MAX_BODY_BYTES`, default 2 MB). */
+export function getMaxBodyBytes(env: EnvLike = process.env): number {
+  const parsed = Number(env.PROXY_MAX_BODY_BYTES?.trim());
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_BODY_BYTES;
 }
 
 export function buildUpstreamHeaders(incoming: Headers, env: EnvLike = process.env) {
@@ -118,6 +153,7 @@ export function buildUpstreamHeaders(incoming: Headers, env: EnvLike = process.e
   }
   const ip = clientIp(incoming);
   if (ip) headers.set("x-forwarded-for", ip);
+  warnIfSecretMissing(env);
   const secret = env.PROXY_SHARED_SECRET;
   if (secret) headers.set("x-proxy-secret", secret);
   return headers;
@@ -133,28 +169,56 @@ export async function proxyToBackend(request: Request): Promise<Response> {
   if (!path) return errorResponse(404, "NOT_FOUND", "Ruta no encontrada.");
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD" && request.body !== null;
+  const maxBytes = getMaxBodyBytes();
+  const declared = Number(request.headers.get("content-length"));
+  if (hasBody && Number.isFinite(declared) && declared > maxBytes) return tooLarge();
+  let exceeded = false;
+  let body: ReadableStream<Uint8Array> | undefined;
+  if (hasBody) {
+    let received = 0;
+    body = request.body!.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          received += chunk.byteLength;
+          if (received > maxBytes) {
+            exceeded = true;
+            controller.error(new Error("body too large"));
+            return;
+          }
+          controller.enqueue(chunk);
+        },
+      }),
+    );
+  }
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, UPSTREAM_TIMEOUT_MS);
   const init: RequestInit & { duplex?: "half" } = {
     method: request.method,
     headers: buildUpstreamHeaders(request.headers),
-    body: hasBody ? request.body : undefined,
+    body,
     redirect: "manual",
     cache: "no-store",
-    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    signal: controller.signal,
   };
   if (hasBody) init.duplex = "half";
-
   let upstream: Response;
   try {
     upstream = await fetch(`${origin}${path}`, init);
-  } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+  } catch {
+    if (exceeded) return tooLarge();
     // Only the error kind is logged: never the URL, headers or body.
     console.error(`api-proxy: upstream ${timedOut ? "timeout" : "unreachable"}`);
     return timedOut
       ? errorResponse(504, "UPSTREAM_TIMEOUT", "El servicio tardó demasiado en responder.")
       : errorResponse(502, "UPSTREAM_UNAVAILABLE", "El servicio no está disponible.");
+  } finally {
+    // The timeout covers only the start of the response, not the body.
+    clearTimeout(timer);
   }
-
   const headers = new Headers();
   upstream.headers.forEach((value, name) => {
     if (!DROPPED_RESPONSE_HEADERS.has(name.toLowerCase())) headers.append(name, value);
