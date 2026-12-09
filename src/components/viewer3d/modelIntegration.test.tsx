@@ -23,10 +23,12 @@ vi.mock("./ModelViewer", () => ({
     url: string | null;
     title: string;
     parts?: { name: string; label: string }[];
+    notice?: string | null;
   }) =>
     props.url ? (
       <div
         data-testid="viewer"
+        data-notice={props.notice ?? undefined}
         data-url={props.url}
         data-title={props.title}
         data-parts={(props.parts ?? []).map((part) => part.label).join("|")}
@@ -116,6 +118,41 @@ describe("product page", () => {
     expect(mock.bodies.map((body) => body.finish)).toEqual(["oak", "walnut"]);
   });
 
+  it("says the 3D view is being updated while another configuration is validated", async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    modelHandler();
+    const user = renderProduct();
+    const viewer = await screen.findByTestId("viewer");
+    expect(viewer).not.toHaveAttribute("data-notice");
+    server.use(
+      http.post(`${API}/products/:id/model`, async () => {
+        await gate;
+        return HttpResponse.json({
+          ...MODEL,
+          glb_url: "https://bucket.test/catalog/v1/mesa/walnut.glb?sig=1",
+        });
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Personalizar" }));
+    await user.selectOptions(await screen.findByLabelText("Wood finish"), "walnut");
+    await waitFor(() =>
+      expect(screen.getByTestId("viewer")).toHaveAttribute(
+        "data-notice",
+        "Actualizando la vista 3D…",
+      ),
+    );
+    // The model on screen is still the previous one.
+    expect(screen.getByTestId("viewer")).toHaveAttribute("data-url", MODEL.glb_url);
+    release?.();
+    await waitFor(() =>
+      expect(screen.getByTestId("viewer")).toHaveAttribute(
+        "data-url",
+        expect.stringContaining("walnut.glb"),
+      ),
+    );
+    expect(screen.getByTestId("viewer")).not.toHaveAttribute("data-notice");
+  });
   it("keeps the current UI for a product without a model", async () => {
     const mock = modelHandler(noModel);
     renderProduct();

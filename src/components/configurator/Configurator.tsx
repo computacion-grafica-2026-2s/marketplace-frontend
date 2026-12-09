@@ -45,6 +45,8 @@ export interface ConfiguratorProps {
    * 3D preview of exactly the configuration the server accepted.
    */
   onValidConfiguration?: (configuration: Configuration | null) => void;
+  /** Called with `true` while the server is checking the current values and `false` otherwise. */
+  onValidatingChange?: (validating: boolean) => void;
 }
 function onlyScalars(value: Record<string, unknown> | null | undefined): Configuration | null {
   if (!value) return null;
@@ -60,6 +62,7 @@ export function Configurator({
   initialMode = "summary",
   validationDelayMs = DEFAULT_VALIDATION_DELAY_MS,
   onValidConfiguration,
+  onValidatingChange,
 }: ConfiguratorProps) {
   const router = useRouter();
   const idPrefix = useId();
@@ -118,6 +121,10 @@ export function Configurator({
   useEffect(() => {
     onValidConfiguration?.(validKey === null ? null : (JSON.parse(validKey) as Configuration));
   }, [validKey, onValidConfiguration]);
+  const checking = validation.status === "checking";
+  useEffect(() => {
+    onValidatingChange?.(checking);
+  }, [checking, onValidatingChange]);
   function setValue(name: string, value: FormValue) {
     setEntered((current) => ({ ...current, [name]: value }));
     setTouched((current) => new Set(current).add(name));

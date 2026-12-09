@@ -8,6 +8,9 @@ import { ModelViewer } from "./ModelViewer";
 export const PDF_VIEWER_NOTE =
   "El PDF 3D del correo se abre mejor con Adobe Acrobat Reader en un computador.";
 
+/** Shown while the model on screen belongs to the previous configuration. */
+export const UPDATING_NOTICE = "Actualizando la vista 3D…";
+
 /**
  * Shows the 3D viewer for the result of `useModelPreview`. With no model (a product without 3D
  * files, or a model still loading) it renders `fallback` unchanged, so those products keep their
@@ -32,10 +35,12 @@ export function ModelPreview({
           parts={model.parts}
           title={title}
           onError={preview.reportViewerError}
+          notice={preview.refreshing ? UPDATING_NOTICE : null}
         />
         {preview.refreshing ? (
-          <p className="model-preview-note" role="status">
-            Actualizando el modelo…
+          // Read once through the live region of `ModelViewer`, so this copy is hidden from it.
+          <p className="model-preview-note" aria-hidden="true">
+            {UPDATING_NOTICE}
           </p>
         ) : null}
         <p className="model-preview-note">{PDF_VIEWER_NOTE}</p>

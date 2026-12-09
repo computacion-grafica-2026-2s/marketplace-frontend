@@ -73,7 +73,9 @@ export function OrderSummary({
             <strong>Estimación no disponible</strong>
           </p>
         )}
-        {disclaimer ? <p className="muted disclaimer">{estimateDisclaimerText(disclaimer)}</p> : null}
+        {disclaimer ? (
+          <p className="muted disclaimer">{estimateDisclaimerText(disclaimer)}</p>
+        ) : null}
       </Card>
       <p>
         <Link href={`/quotations/${encodeURIComponent(order.quotation_id)}`}>

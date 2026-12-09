@@ -24,7 +24,7 @@ describe("priceLineLabel", () => {
   });
 
   it("uses the English backend label when the API sends no code", () => {
-    const english = [
+    const english: [string, string][] = [
       ["Materials", "Materiales"],
       ["Manufacturing", "Fabricación"],
       ["Assembly", "Ensamble"],
