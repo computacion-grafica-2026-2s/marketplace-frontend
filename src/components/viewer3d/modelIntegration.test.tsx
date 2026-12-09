@@ -10,11 +10,7 @@ import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { API, authHandlers, createState, errorBody, server } from "@/test/api-mock";
 import { VALID, catalogHandlers, productFixture } from "@/test/catalog-mock";
 import { TOKEN, confirmationHandlers } from "@/test/order-mock";
-import {
-  QUOTATION_ID,
-  quotationHandlers,
-  quotationFixture,
-} from "@/test/quotation-mock";
+import { QUOTATION_ID, quotationHandlers, quotationFixture } from "@/test/quotation-mock";
 import { PDF_VIEWER_NOTE } from "./ModelPreview";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
