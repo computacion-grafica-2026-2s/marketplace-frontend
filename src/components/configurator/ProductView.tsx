@@ -31,7 +31,11 @@ export function ProductView({
   modelDelayMs?: number;
 }) {
   const [validConfiguration, setValidConfiguration] = useState<Configuration | null>(null);
-  const preview = useModelPreview(productId, validConfiguration, { delayMs: modelDelayMs });
+  const [validating, setValidating] = useState(false);
+  const preview = useModelPreview(productId, validConfiguration, {
+    delayMs: modelDelayMs,
+    validating,
+  });
   const state = useResource(productId, async (signal) => {
     const [product, parameters] = await Promise.all([
       getProduct(productId, signal),
@@ -107,6 +111,7 @@ export function ProductView({
             parameters={parameters}
             validationDelayMs={validationDelayMs}
             onValidConfiguration={setValidConfiguration}
+            onValidatingChange={setValidating}
           />
         </div>
       </div>

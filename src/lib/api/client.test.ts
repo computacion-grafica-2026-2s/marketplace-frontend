@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { API, authHandlers, createState, errorBody, server } from "@/test/api-mock";
+import { getProductModel } from "./catalog";
 import { apiFetch, setSessionExpiredHandler } from "./client";
 import { ApiError } from "./errors";
 import { getAccessToken, setAccessToken } from "./token-store";
@@ -21,6 +22,42 @@ function protectedRoute(state: ReturnType<typeof createState>, calls: string[] =
   });
 }
 
+describe("getProductModel", () => {
+  it("sends no cookies and still refreshes the token with the cookie after a 401", async () => {
+    const state = createState({ refreshValid: true });
+    const seen: string[] = [];
+    server.use(
+      ...authHandlers(state),
+      http.post(`${API}/products/p1/model`, ({ request }) => {
+        const token = request.headers.get("Authorization")?.replace("Bearer ", "");
+        seen.push(token ?? "none");
+        if (!token || !state.validTokens.has(token)) {
+          return HttpResponse.json(errorBody("INVALID_CREDENTIALS", "Not authenticated."), {
+            status: 401,
+          });
+        }
+        return HttpResponse.json({
+          catalog_version: "v1",
+          glb_url: "https://bucket.test/a.glb",
+          poster_url: "https://bucket.test/a.jpg",
+          expires_at: "2026-12-08T10:15:00Z",
+          parts: [],
+        });
+      }),
+    );
+    setAccessToken("expired");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(getProductModel("p1", { a: "1" })).resolves.toMatchObject({
+      catalog_version: "v1",
+    });
+    const model = fetchSpy.mock.calls.filter(([url]) => String(url).endsWith("/products/p1/model"));
+    expect(model).toHaveLength(2);
+    for (const [, init] of model) expect(init?.credentials).toBe("omit");
+    const refresh = fetchSpy.mock.calls.find(([url]) => String(url).endsWith("/auth/refresh"));
+    expect(refresh?.[1]?.credentials).toBe("include");
+    expect(seen).toEqual(["expired", "token-1"]);
+  });
+});
 describe("apiFetch", () => {
   it("attaches the in-memory access token as a bearer header", async () => {
     const state = createState({ validTokens: new Set(["abc"]) });

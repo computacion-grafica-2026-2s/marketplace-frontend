@@ -13,6 +13,7 @@ import type { ProductParameter, Quotation } from "@/lib/api/types";
 import { countdownUntil, formatDateOnly, formatDateTimeWithZone, useNow } from "@/lib/datetime";
 import { formatDecimal, formatMoney } from "@/lib/money";
 import { describeConfiguration, type ConfigurationRow } from "@/lib/quotations/configuration";
+import { estimateDisclaimerText, priceLineLabel } from "@/lib/quotations/snapshotText";
 import { isTerminalStatus } from "@/lib/quotations/status";
 import { useResource } from "@/lib/useResource";
 import { StatusBadge } from "./StatusBadge";
@@ -86,7 +87,7 @@ export function Estimate({ quotation }: { quotation: Quotation }) {
         </dl>
       ) : null}
       {quotation.estimate_disclaimer ? (
-        <p className="muted disclaimer">{quotation.estimate_disclaimer}</p>
+        <p className="muted disclaimer">{estimateDisclaimerText(quotation.estimate_disclaimer)}</p>
       ) : null}
     </Card>
   );
@@ -115,7 +116,7 @@ export function Price({ quotation }: { quotation: Quotation }) {
               <tbody>
                 {quotation.price_breakdown.map((line, index) => (
                   <tr key={`${line.label}-${index}`}>
-                    <th scope="row">{line.label}</th>
+                    <th scope="row">{priceLineLabel(line)}</th>
                     <td className="amount">{formatMoney(line.amount, total.currency)}</td>
                   </tr>
                 ))}

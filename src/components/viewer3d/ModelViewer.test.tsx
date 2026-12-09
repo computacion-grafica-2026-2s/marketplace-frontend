@@ -68,6 +68,22 @@ describe("ModelViewer", () => {
     expect(screen.queryByText("Cargando modelo 3D…")).not.toBeInTheDocument();
   });
 
+  it("announces a notice through its single live region and then drops the old announcement", async () => {
+    const user = userEvent.setup();
+    const url = "https://bucket.test/a.glb";
+    const { rerender } = render(<ModelViewer url={url} title="Mesa" parts={PARTS} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Frontal" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Frontal" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/\S/);
+    rerender(
+      <ModelViewer url={url} title="Mesa" parts={PARTS} notice="Actualizando la vista 3D…" />,
+    );
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Actualizando la vista 3D…");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    rerender(<ModelViewer url={url} title="Mesa" parts={PARTS} notice={null} />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
   it("describes the canvas for assistive technology and explains the gestures", async () => {
     render(<ModelViewer url="https://bucket.test/a.glb" title="Mesa exterior" />);
     const canvas = screen.getByRole("group", { name: "Modelo 3D de Mesa exterior" });

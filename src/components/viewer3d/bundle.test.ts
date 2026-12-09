@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -70,6 +71,28 @@ describe("bundle inicial de /", () => {
     const result = analyze(dist);
     expect(result.offenders).toEqual(["static/chunks/leak.js"]);
     expect(result.pages[0]?.offenders).toEqual(["static/chunks/leak.js"]);
+  });
+
+  it("el comando imprime «sin Three.js» solo si la página pasa la comprobación", () => {
+    const script = resolve(process.cwd(), "scripts/check-bundle.mjs");
+    const run = (chunkSource: string) => {
+      const dist = fakeBuild("console.log('hola')");
+      mkdirSync(join(dist, "server/app/products/[id]"), { recursive: true });
+      writeFileSync(join(dist, "static/chunks/page.js"), chunkSource);
+      writeFileSync(
+        join(dist, "server/app/products/[id]/page_client-reference-manifest.js"),
+        `globalThis.__RSC_MANIFEST["/p"] = ${JSON.stringify({ entryJSFiles: { page: ["static/chunks/page.js"] } })};`,
+      );
+      return spawnSync(process.execPath, [script, dist], { encoding: "utf8" });
+    };
+    const ok = run("x='Visor 3D enfocado'");
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain("sin Three.js");
+    const leak = run("x='Visor 3D enfocado'; new WebGLRenderer()");
+    expect(leak.status).toBe(1);
+    expect(leak.stdout).not.toContain("sin Three.js");
+    expect(leak.stdout).toContain("CON Three.js");
+    expect(leak.stdout).not.toContain("OK:");
   });
 
   // Needs `npm run build` first; it is skipped on a tree without .next.

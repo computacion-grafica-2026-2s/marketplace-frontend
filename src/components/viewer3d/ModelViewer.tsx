@@ -31,6 +31,11 @@ export interface ModelViewerProps {
   maxTriangles?: number;
   /** Test only: keeps the WebGL drawing buffer so e2e tests can read pixels. */
   debugPreserveBuffer?: boolean;
+  /**
+   * Short status text for screen readers (for example "the 3D view is being updated"). It is read
+   * through the live region of the viewer, the only one, so messages never double up.
+   */
+  notice?: string | null;
 }
 
 type Status = { phase: "loading" } | { phase: "ready" } | { phase: "error"; message: string };
@@ -71,6 +76,7 @@ function Viewer({
   maxBytes,
   maxTriangles,
   debugPreserveBuffer,
+  notice,
 }: ModelViewerProps & { url: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ViewerEngine | null>(null);
@@ -79,6 +85,12 @@ function Viewer({
   const [activeView, setActiveView] = useState<ViewId>(DEFAULT_VIEW);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [announcement, setAnnouncement] = useState("");
+  // When the notice ends, drop the older announcement so it is not read again.
+  const [hadNotice, setHadNotice] = useState(false);
+  if (hadNotice !== Boolean(notice)) {
+    setHadNotice(Boolean(notice));
+    if (!notice) setAnnouncement("");
+  }
   const helpId = useId();
 
   useEffect(() => {
@@ -275,7 +287,7 @@ function Viewer({
         </fieldset>
       ) : null}
       <div className="sr-only" aria-live="polite" role="status">
-        {announcement}
+        {notice || announcement}
       </div>
     </section>
   );

@@ -77,9 +77,13 @@ test.describe("mock pipeline", () => {
       await expect(
         page.getByRole("table", { name: "Desglose del precio" }).getByRole("row"),
       ).toHaveCount(9);
+      await expect(page.getByRole("rowheader", { name: "Materiales" })).toBeVisible();
+      await expect(page.getByRole("rowheader", { name: "Impuestos" })).toBeVisible();
       await expect(page.getByText("10 días hábiles")).toBeVisible();
       await expect(page.getByText("Entrega estimada:")).toContainText("9 de diciembre de 2026");
-      await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
+      await expect(
+        page.getByText(/La fecha de entrega es una estimación en días hábiles/),
+      ).toBeVisible();
       await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
       // Display names come from the parameter definitions.
       await expect(page.getByText("Table width (PLACEHOLDER)")).toBeVisible();
@@ -132,7 +136,9 @@ test.describe("real backend", () => {
       await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
       await expect(page.getByText("10 días hábiles").first()).toBeVisible();
       await expect(page.getByText("Entrega estimada:")).toContainText(/\d{4}/);
-      await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
+      await expect(
+        page.getByText(/La fecha de entrega es una estimación en días hábiles/),
+      ).toBeVisible();
       await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
     });
     await test.step("the history lists it", async () => {

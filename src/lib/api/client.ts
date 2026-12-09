@@ -17,6 +17,8 @@ export interface ApiRequestOptions {
   /** Extra request headers, for example Idempotency-Key. */
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Called with the final response of a successful request, for headers such as `Date`. */
+  onResponse?: (response: Response) => void;
 }
 
 let sessionExpiredHandler: (() => void) | null = null;
@@ -133,5 +135,6 @@ export async function apiFetch<T = void>(
   }
 
   if (!response.ok) throw await toError(response);
+  options.onResponse?.(response);
   return (await readJson(response)) as T;
 }

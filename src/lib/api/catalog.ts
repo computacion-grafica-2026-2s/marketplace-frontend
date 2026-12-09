@@ -37,14 +37,50 @@ export function validateConfiguration(
  * 404 `MODEL_NOT_AVAILABLE` means there is no 3D model for this product or combination, and
  * 503 `MODEL_SERVICE_UNAVAILABLE` means the catalog could not be read right now.
  */
-export function getProductModel(
+export async function getProductModel(
   productId: string,
   configuration: Record<string, string | boolean>,
   signal?: AbortSignal,
 ): Promise<ProductModel> {
-  return apiFetch<ProductModel>(`/products/${encodeURIComponent(productId)}/model`, {
+  return (await fetchProductModel(productId, configuration, signal)).model;
+}
+
+/** The server clock as seen when a response arrived, to correct a wrong client clock. */
+export interface ServerClock {
+  /** Server time in ms since the epoch, from the `Date` response header (1 s resolution). */
+  serverNow: number;
+  /** Client `Date.now()` when the response arrived. */
+  receivedAt: number;
+}
+
+/**
+ * The `Date` header as a clock reading, or null when it is absent or invalid. A cross-origin
+ * response only exposes `Date` when the server lists it in `Access-Control-Expose-Headers`.
+ */
+export function serverClockFrom(response: Response, receivedAt: number): ServerClock | null {
+  const header = response.headers.get("Date");
+  const serverNow = header ? Date.parse(header) : Number.NaN;
+  return Number.isNaN(serverNow) ? null : { serverNow, receivedAt };
+}
+
+/** Like `getProductModel`, plus the server clock reading when the response has a `Date` header. */
+export async function fetchProductModel(
+  productId: string,
+  configuration: Record<string, string | boolean>,
+  signal?: AbortSignal,
+): Promise<{ model: ProductModel; clock: ServerClock | null }> {
+  let clock: ServerClock | null = null;
+  const model = await apiFetch<ProductModel>(`/products/${encodeURIComponent(productId)}/model`, {
     method: "POST",
     body: { configuration },
+    // The endpoint authenticates with the in-memory bearer token and never reads cookies, so no
+    // cookie is sent. The refresh after a 401 is a separate request (`refreshAccessToken`) that
+    // sets its own `credentials: "include"`, so omitting them here does not affect it.
+    credentials: "omit",
     signal,
+    onResponse: (response) => {
+      clock = serverClockFrom(response, Date.now());
+    },
   });
+  return { model, clock };
 }

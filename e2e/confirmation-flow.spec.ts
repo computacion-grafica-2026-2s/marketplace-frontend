@@ -67,7 +67,9 @@ test.describe("mock API", () => {
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
     await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
     await expect(page.getByText("Entrega estimada:")).toContainText("9 de diciembre de 2026");
-    await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
+    await expect(
+      page.getByText(/La fecha de entrega es una estimación en días hábiles/),
+    ).toBeVisible();
     await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
     await page.waitForTimeout(1000);
     expect(posts).toHaveLength(0);
@@ -250,7 +252,9 @@ test.describe("real backend (workers and Mailpit)", () => {
     await expect(page.getByRole("heading", { name: "Interior study" })).toBeVisible();
     await expect(totalPrice(page)).toHaveText("Precio total: 248.60 USD");
     await expect(page.getByText("10 días hábiles").first()).toBeVisible();
-    await expect(page.getByText(/not a carrier commitment/)).toBeVisible();
+    await expect(
+      page.getByText(/La fecha de entrega es una estimación en días hábiles/),
+    ).toBeVisible();
     await expect(page.getByText(/Vence en \d+ días?/)).toBeVisible();
     // Opening the link (like an email scanner) must not confirm anything.
     await page.waitForTimeout(1500);

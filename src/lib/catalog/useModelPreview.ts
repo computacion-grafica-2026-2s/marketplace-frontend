@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getProductModel } from "@/lib/api/catalog";
+import { fetchProductModel, type ServerClock } from "@/lib/api/catalog";
 import { isApiError } from "@/lib/api/errors";
 import type { ProductModel } from "@/lib/api/types";
 import type { Configuration } from "@/lib/configurator/model";
@@ -47,6 +47,8 @@ type Outcome =
       /** The newest answer. It drives the renewal timer. */
       latest: ProductModel;
       viewerRetried: boolean;
+      /** Server clock reading of `latest`, when the response had a `Date` header. */
+      clock: ServerClock | null;
     })
   | (Base & { kind: "unavailable" })
   | (Base & { kind: "error"; error: unknown });
@@ -62,10 +64,16 @@ export function renewDelay(
   expiresAt: string,
   now: number,
   minDelayMs: number = MIN_RENEW_DELAY_MS,
+  clock: ServerClock | null = null,
 ): number | null {
   const expires = Date.parse(expiresAt);
   if (Number.isNaN(expires)) return null;
-  const remaining = expires - now;
+  let remaining = expires - now;
+  // A client clock that runs ahead makes a fresh link look expired (or about to). Measure the
+  // lifetime on the server clock instead, moved forward by the time since the response arrived.
+  if (remaining < MIN_RENEW_DELAY_MS && clock) {
+    remaining = expires - (clock.serverNow + (now - clock.receivedAt));
+  }
   if (remaining <= 0) return null;
   return Math.min(Math.max(remaining * RENEW_FRACTION, minDelayMs), MAX_TIMER_MS);
 }
@@ -94,11 +102,18 @@ function sameObject(a: string, b: string): boolean {
 export function useModelPreview(
   productId: string,
   configuration: Configuration | null,
-  options: { delayMs?: number; enabled?: boolean; minRenewDelayMs?: number } = {},
+  options: {
+    delayMs?: number;
+    enabled?: boolean;
+    minRenewDelayMs?: number;
+    /** The configuration is being checked by the server, so the model shown may be out of date. */
+    validating?: boolean;
+  } = {},
 ): ModelPreview {
   const delayMs = options.delayMs ?? DEFAULT_MODEL_DELAY_MS;
   const enabled = options.enabled ?? true;
   const minRenewDelayMs = options.minRenewDelayMs ?? MIN_RENEW_DELAY_MS;
+  const validating = options.validating ?? false;
   const configKey = enabled && configuration ? JSON.stringify(configuration) : null;
   const [attempt, setAttempt] = useState(0);
   const [renewFailures, setRenewFailures] = useState(0);
@@ -110,10 +125,10 @@ export function useModelPreview(
     const controller = new AbortController();
     const base = { productId, key: requestKey, configKey };
     const timer = setTimeout(() => {
-      getProductModel(productId, JSON.parse(configKey) as Configuration, controller.signal).then(
-        (model) => {
+      fetchProductModel(productId, JSON.parse(configKey) as Configuration, controller.signal).then(
+        ({ model, clock }) => {
           if (controller.signal.aborted) return;
-          setOutcome({ ...base, kind: "model", model, latest: model, viewerRetried: false });
+          setOutcome({ ...base, kind: "model", model, latest: model, viewerRetried: false, clock });
         },
         (error: unknown) => {
           if (controller.signal.aborted) return;
@@ -137,21 +152,21 @@ export function useModelPreview(
   // Silent renewal of the presigned URLs before they expire.
   useEffect(() => {
     if (!shown) return;
-    const delay = renewDelay(shown.latest.expires_at, Date.now(), minRenewDelayMs);
+    const delay = renewDelay(shown.latest.expires_at, Date.now(), minRenewDelayMs, shown.clock);
     if (delay === null) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      getProductModel(
+      fetchProductModel(
         shown.productId,
         JSON.parse(shown.configKey) as Configuration,
         controller.signal,
       ).then(
-        (fresh) => {
+        ({ model: fresh, clock }) => {
           if (controller.signal.aborted) return;
           setOutcome((now) => {
             if (now !== shown) return now;
             const sameFile = sameObject(now.model.glb_url, fresh.glb_url);
-            return { ...now, latest: fresh, model: sameFile ? now.model : fresh };
+            return { ...now, latest: fresh, clock, model: sameFile ? now.model : fresh };
           });
         },
         () => {
@@ -180,16 +195,16 @@ export function useModelPreview(
     const controller = new AbortController();
     viewerAbort.current = controller;
     setOutcome((now) => (now === target ? { ...now, viewerRetried: true } : now));
-    getProductModel(
+    fetchProductModel(
       target.productId,
       JSON.parse(target.configKey) as Configuration,
       controller.signal,
     ).then(
-      (fresh) => {
+      ({ model: fresh, clock }) => {
         if (controller.signal.aborted) return;
         setOutcome((now) =>
           now && now.kind === "model" && now.key === target.key
-            ? { ...now, latest: fresh, model: fresh, viewerRetried: true }
+            ? { ...now, latest: fresh, clock, model: fresh, viewerRetried: true }
             : now,
         );
       },
@@ -204,7 +219,9 @@ export function useModelPreview(
   const pending = configKey !== null && current?.key !== requestKey;
   const base = { retry, reportViewerError };
   if (shown) {
-    return { ...base, status: "ready", model: shown.model, refreshing: pending, error: null };
+    // The model on screen is the previous one while a newer one is requested or being validated.
+    const refreshing = pending || validating;
+    return { ...base, status: "ready", model: shown.model, refreshing, error: null };
   }
   if (pending) {
     return { ...base, status: "loading", model: null, refreshing: false, error: null };

@@ -72,7 +72,9 @@ describe("preview", () => {
     expect(await screen.findByRole("heading", { name: "Interior study" })).toBeInTheDocument();
     expect(screen.getByText("Precio total:").closest("p")).toHaveTextContent("248.60 USD");
     expect(screen.getByText("9 de diciembre de 2026")).toBeInTheDocument();
-    expect(screen.getByText(/not a carrier commitment/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/La fecha de entrega es una estimación en días hábiles/),
+    ).toBeInTheDocument();
     expect(screen.getByText("Vence el")).toBeInTheDocument();
     expect(screen.getByText(/Vence en|Vencida/)).toBeInTheDocument();
     expect(await confirmButton()).toBeEnabled();
