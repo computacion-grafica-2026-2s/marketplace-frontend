@@ -58,12 +58,16 @@ function isRecoverable(error: unknown): boolean {
 }
 
 /** Milliseconds until the renewal, or null when there is no valid, future expiry. */
-export function renewDelay(expiresAt: string, now: number): number | null {
+export function renewDelay(
+  expiresAt: string,
+  now: number,
+  minDelayMs: number = MIN_RENEW_DELAY_MS,
+): number | null {
   const expires = Date.parse(expiresAt);
   if (Number.isNaN(expires)) return null;
   const remaining = expires - now;
   if (remaining <= 0) return null;
-  return Math.min(Math.max(remaining * RENEW_FRACTION, MIN_RENEW_DELAY_MS), MAX_TIMER_MS);
+  return Math.min(Math.max(remaining * RENEW_FRACTION, minDelayMs), MAX_TIMER_MS);
 }
 
 function sameObject(a: string, b: string): boolean {
@@ -90,10 +94,11 @@ function sameObject(a: string, b: string): boolean {
 export function useModelPreview(
   productId: string,
   configuration: Configuration | null,
-  options: { delayMs?: number; enabled?: boolean } = {},
+  options: { delayMs?: number; enabled?: boolean; minRenewDelayMs?: number } = {},
 ): ModelPreview {
   const delayMs = options.delayMs ?? DEFAULT_MODEL_DELAY_MS;
   const enabled = options.enabled ?? true;
+  const minRenewDelayMs = options.minRenewDelayMs ?? MIN_RENEW_DELAY_MS;
   const configKey = enabled && configuration ? JSON.stringify(configuration) : null;
   const [attempt, setAttempt] = useState(0);
   const [renewFailures, setRenewFailures] = useState(0);
@@ -132,7 +137,7 @@ export function useModelPreview(
   // Silent renewal of the presigned URLs before they expire.
   useEffect(() => {
     if (!shown) return;
-    const delay = renewDelay(shown.latest.expires_at, Date.now());
+    const delay = renewDelay(shown.latest.expires_at, Date.now(), minRenewDelayMs);
     if (delay === null) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -159,7 +164,7 @@ export function useModelPreview(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [shown, renewFailures]);
+  }, [shown, renewFailures, minRenewDelayMs]);
 
   const viewerAbort = useRef<AbortController | null>(null);
   useEffect(() => () => viewerAbort.current?.abort(), []);

@@ -82,7 +82,10 @@ export function ProductView({
               preview={preview}
               title={product.name ?? "Producto"}
               fallback={
-                <ProductImage reference={product.image_reference} name={product.name ?? "Producto"} />
+                <ProductImage
+                  reference={product.image_reference}
+                  name={product.name ?? "Producto"}
+                />
               }
             />
             <div className="product-heading stack-sm">
