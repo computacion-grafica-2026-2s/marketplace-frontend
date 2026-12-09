@@ -174,6 +174,22 @@ describe("useModelPreview", () => {
     expect(recorder.bodies).toHaveLength(1);
   });
 
+  it("marks the model as refreshing while the new configuration is being validated", async () => {
+    useModelHandler(() => HttpResponse.json(modelFixture()));
+    const { result, rerender } = renderHook(
+      ({ config, validating }: { config: Record<string, string> | null; validating: boolean }) =>
+        useModelPreview(PRODUCT, config, { delayMs: 0, validating }),
+      { initialProps: { config: CONFIG_A as Record<string, string> | null, validating: false } },
+    );
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.refreshing).toBe(false);
+    rerender({ config: null, validating: true });
+    expect(result.current.status).toBe("ready");
+    expect(result.current.refreshing).toBe(true);
+    rerender({ config: CONFIG_A, validating: false });
+    await waitFor(() => expect(result.current.refreshing).toBe(false));
+  });
+
   it("drops the previous model when the new configuration has none", async () => {
     useModelHandler((config) =>
       config.forma === "rectangular"
@@ -220,6 +236,28 @@ describe("renewal of the presigned URLs", () => {
     expect(renewDelay("not a date", now)).toBeNull();
   });
 
+  it("uses the server clock when the client clock is ahead of the expiry", () => {
+    const server = Date.parse("2026-12-08T10:00:00Z");
+    const expires = "2026-12-08T10:15:00Z";
+    const received = server + 20 * 60_000; // client 20 min ahead
+    const clock = { serverNow: server, receivedAt: received };
+    expect(renewDelay(expires, received, 5_000)).toBeNull();
+    expect(renewDelay(expires, received, 5_000, clock)).toBe(720_000);
+    // Time elapsed since the response counts: 3 min later 12 min remain.
+    expect(renewDelay(expires, received + 180_000, 5_000, clock)).toBe(576_000);
+    // Less than 5 s left on the client clock also falls back to the server clock.
+    expect(
+      renewDelay(expires, Date.parse("2026-12-08T10:14:57Z"), 5_000, {
+        serverNow: server,
+        receivedAt: Date.parse("2026-12-08T10:14:57Z"),
+      }),
+    ).toBe(720_000);
+    // With a correct client clock the server clock is not consulted.
+    expect(
+      renewDelay(expires, server, 5_000, { serverNow: server + 600_000, receivedAt: server }),
+    ).toBe(720_000);
+  });
+
   // Real timers: the page lifetime is shortened (600 ms) and the minimum delay removed, so the
   // renewal fires at 80 % (480 ms).
   const SHORT = { delayMs: 0, minRenewDelayMs: 0 };
@@ -264,6 +302,34 @@ describe("renewal of the presigned URLs", () => {
     await waitFor(() => expect(recorder.bodies.length).toBeGreaterThanOrEqual(2));
     expect(result.current.status).toBe("ready");
     expect(result.current.model).not.toBeNull();
+  });
+
+  // The client clock runs 60 s ahead of the server: `expires_at` looks expired on arrival.
+  const skewedModel = () => {
+    const serverNow = Math.floor(Date.now() / 1000) * 1000 - 60_000;
+    return {
+      serverNow,
+      model: modelFixture({ expires_at: new Date(serverNow + 700).toISOString() }),
+    };
+  };
+
+  it("renews on the server clock when the client clock is ahead and the response has a Date header", async () => {
+    const { serverNow, model } = skewedModel();
+    const recorder = useModelHandler(() =>
+      HttpResponse.json(model, { headers: { Date: new Date(serverNow).toUTCString() } }),
+    );
+    const { result, unmount } = renderHook(() => useModelPreview(PRODUCT, CONFIG_A, SHORT));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await waitFor(() => expect(recorder.bodies.length).toBeGreaterThanOrEqual(2));
+    unmount();
+  });
+
+  it("does not renew with an ahead client clock when there is no Date header", async () => {
+    const recorder = useModelHandler(() => HttpResponse.json(skewedModel().model));
+    const { result } = renderHook(() => useModelPreview(PRODUCT, CONFIG_A, SHORT));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(recorder.bodies).toHaveLength(1);
   });
 
   it("stops renewing when it unmounts before the timer", async () => {
