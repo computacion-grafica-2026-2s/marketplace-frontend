@@ -21,18 +21,20 @@ export function RegisterForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | undefined>();
+  const [confirmError, setConfirmError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    if (password.length < PASSWORD_MIN) {
-      setPasswordError(`Usa al menos ${PASSWORD_MIN} caracteres.`);
-      return;
-    }
-    setPasswordError(undefined);
+    const tooShort = password.length < PASSWORD_MIN;
+    const mismatch = password !== confirmPassword;
+    setPasswordError(tooShort ? `Usa al menos ${PASSWORD_MIN} caracteres.` : undefined);
+    setConfirmError(mismatch ? "Las contraseñas no coinciden." : undefined);
+    if (tooShort || mismatch) return;
     setSubmitting(true);
     try {
       await register({ name: name.trim(), email, password });
@@ -77,6 +79,17 @@ export function RegisterForm() {
           error={passwordError}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+        />
+        <Input
+          label="Confirmar contraseña"
+          type="password"
+          name="confirmPassword"
+          autoComplete="new-password"
+          required
+          maxLength={PASSWORD_MAX}
+          error={confirmError}
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
         />
         <Button type="submit" loading={submitting}>
           Registrarse
