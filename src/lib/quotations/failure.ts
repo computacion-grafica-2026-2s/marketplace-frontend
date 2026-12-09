@@ -22,6 +22,16 @@ const FAILURE_MESSAGES = {
   CALCULATION_FAILED:
     "No pudimos terminar de calcular tu cotización. Inténtalo de nuevo en unos minutos.",
   CAD_GENERATION_FAILED: "No pudimos generar el plano técnico de tu cotización.",
+  // 3D model catalog. The backend sets MODEL_NOT_FOUND on the quotation. The CATALOG_* codes are
+  // job errors of the server today, and are mapped here in case the API ever exposes them.
+  MODEL_NOT_FOUND:
+    "Este producto aún no tiene un modelo 3D para la configuración elegida. Pide una nueva cotización con otra configuración.",
+  CATALOG_DISABLED:
+    "El catálogo de modelos 3D no está disponible en este momento, por lo que no pudimos preparar tu cotización. Inténtalo de nuevo más tarde.",
+  CATALOG_MISCONFIGURED:
+    "El catálogo de modelos 3D no está configurado correctamente de nuestro lado, por lo que no pudimos preparar tu cotización. Contacta a soporte.",
+  CATALOG_ACCESS_DENIED:
+    "No pudimos acceder al catálogo de modelos 3D, por lo que no pudimos preparar tu cotización. Contacta a soporte.",
 } as const satisfies Record<string, string>;
 export const GENERIC_FAILURE_MESSAGE =
   "Algo salió mal al preparar tu cotización. Inténtalo de nuevo y contacta a soporte si el problema continúa.";

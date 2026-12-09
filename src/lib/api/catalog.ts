@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { ConfigurationValidation, Product, ProductParameter } from "./types";
+import type { ConfigurationValidation, Product, ProductModel, ProductParameter } from "./types";
 /** Numeric parameter values and limits are canonical decimal strings. Never convert them. */
 export function listProducts(signal?: AbortSignal): Promise<Product[]> {
   return apiFetch<Product[]>("/products", { signal });
@@ -30,4 +30,21 @@ export function validateConfiguration(
     `/products/${encodeURIComponent(productId)}/validate-configuration`,
     { method: "POST", body: { configuration }, signal },
   );
+}
+
+/**
+ * Presigned GLB and poster URLs for a configuration. The URLs expire (see `expires_at`).
+ * 404 `MODEL_NOT_AVAILABLE` means there is no 3D model for this product or combination, and
+ * 503 `MODEL_SERVICE_UNAVAILABLE` means the catalog could not be read right now.
+ */
+export function getProductModel(
+  productId: string,
+  configuration: Record<string, string | boolean>,
+  signal?: AbortSignal,
+): Promise<ProductModel> {
+  return apiFetch<ProductModel>(`/products/${encodeURIComponent(productId)}/model`, {
+    method: "POST",
+    body: { configuration },
+    signal,
+  });
 }

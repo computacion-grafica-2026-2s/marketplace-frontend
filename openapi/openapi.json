@@ -444,6 +444,67 @@
         }
       }
     },
+    "/api/v1/products/{product_id}/model": {
+      "post": {
+        "tags": [
+          "products"
+        ],
+        "summary": "Get Product Model",
+        "operationId": "get_product_model_api_v1_products__product_id__model_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigurationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModelResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown product, or no 3D model (code MODEL_NOT_AVAILABLE)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quotations": {
       "post": {
         "tags": [
@@ -5363,6 +5424,24 @@
         "title": "MaterialUpdate",
         "description": "Only the fields that are sent change. ``procurement_lead_time_days: null`` sets the lead time to\nunknown. Stock and price fields are rejected (422)."
       },
+      "ModelPartResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label"
+        ],
+        "title": "ModelPartResponse"
+      },
       "Money": {
         "properties": {
           "amount": {
@@ -6765,6 +6844,44 @@
           "name"
         ],
         "title": "ProductCreate"
+      },
+      "ProductModelResponse": {
+        "properties": {
+          "catalog_version": {
+            "type": "string",
+            "title": "Catalog Version"
+          },
+          "glb_url": {
+            "type": "string",
+            "title": "Glb Url"
+          },
+          "poster_url": {
+            "type": "string",
+            "title": "Poster Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ModelPartResponse"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "catalog_version",
+          "glb_url",
+          "poster_url",
+          "expires_at",
+          "parts"
+        ],
+        "title": "ProductModelResponse",
+        "description": "Presigned, short-lived links to the 3D model of a configuration (POST /products/{id}/model)."
       },
       "ProductParameterResponse": {
         "properties": {

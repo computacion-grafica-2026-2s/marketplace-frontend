@@ -1,14 +1,18 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
+import { ModelPreview } from "@/components/viewer3d/ModelPreview";
 import { getProduct, listProductParameters } from "@/lib/api/catalog";
 import { isApiError } from "@/lib/api/errors";
 import { categorySlug } from "@/lib/catalog/categories";
+import { useModelPreview } from "@/lib/catalog/useModelPreview";
+import type { Configuration } from "@/lib/configurator/model";
 import { useResource } from "@/lib/useResource";
 import { Configurator } from "./Configurator";
 
@@ -16,10 +20,18 @@ import { Configurator } from "./Configurator";
 export function ProductView({
   productId,
   validationDelayMs,
+  modelDelayMs = 0,
 }: {
   productId: string;
   validationDelayMs?: number;
+  /**
+   * Extra debounce before asking for the 3D model. The configuration only reaches the preview
+   * after the (debounced) server validation accepted it, so no further wait is needed by default.
+   */
+  modelDelayMs?: number;
 }) {
+  const [validConfiguration, setValidConfiguration] = useState<Configuration | null>(null);
+  const preview = useModelPreview(productId, validConfiguration, { delayMs: modelDelayMs });
   const state = useResource(productId, async (signal) => {
     const [product, parameters] = await Promise.all([
       getProduct(productId, signal),
@@ -62,9 +74,20 @@ export function ProductView({
         <span aria-hidden="true">←</span> Volver
       </Link>
       <div className="product-layout">
-        <aside className="product-summary">
+        <aside
+          className={`product-summary${preview.status === "ready" ? " product-summary-3d" : ""}`}
+        >
           <div className="product-header">
-            <ProductImage reference={product.image_reference} name={product.name ?? "Producto"} />
+            <ModelPreview
+              preview={preview}
+              title={product.name ?? "Producto"}
+              fallback={
+                <ProductImage
+                  reference={product.image_reference}
+                  name={product.name ?? "Producto"}
+                />
+              }
+            />
             <div className="product-heading stack-sm">
               <p className="eyebrow">
                 <Icon name="box" size={16} /> Configurador de producto
@@ -83,6 +106,7 @@ export function ProductView({
             productId={productId}
             parameters={parameters}
             validationDelayMs={validationDelayMs}
+            onValidConfiguration={setValidConfiguration}
           />
         </div>
       </div>

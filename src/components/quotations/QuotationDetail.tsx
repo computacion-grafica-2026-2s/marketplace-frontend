@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
+import { QuotationModel } from "@/components/viewer3d/QuotationModel";
 import { isApiError } from "@/lib/api/errors";
 import { listProductParameters } from "@/lib/api/catalog";
 import { getQuotation } from "@/lib/api/quotations";
@@ -182,6 +183,11 @@ function Body({
           Pide una nueva cotización desde la página del producto.
         </Alert>
       ) : null}
+      <QuotationModel
+        productId={quotation.product?.id}
+        configuration={quotation.configuration}
+        title={quotation.product?.name ?? "Cotización"}
+      />
       <ConfigurationCard rows={rows} />
       <Price quotation={quotation} />
       <Estimate quotation={quotation} />

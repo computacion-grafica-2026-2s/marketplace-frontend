@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{product_id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get Product Model */
+        post: operations["get_product_model_api_v1_products__product_id__model_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quotations": {
         parameters: {
             query?: never;
@@ -1618,6 +1635,13 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
+        /** ModelPartResponse */
+        ModelPartResponse: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+        };
         /** Money */
         Money: {
             /** Amount */
@@ -2090,6 +2114,25 @@ export interface components {
              * @default false
              */
             is_active: boolean;
+        };
+        /**
+         * ProductModelResponse
+         * @description Presigned, short-lived links to the 3D model of a configuration (POST /products/{id}/model).
+         */
+        ProductModelResponse: {
+            /** Catalog Version */
+            catalog_version: string;
+            /** Glb Url */
+            glb_url: string;
+            /** Poster Url */
+            poster_url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Parts */
+            parts: components["schemas"]["ModelPartResponse"][];
         };
         /** ProductParameterResponse */
         ProductParameterResponse: {
@@ -2822,6 +2865,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConfigurationValidationResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_model_api_v1_products__product_id__model_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModelResponse"];
+                };
+            };
+            /** @description Unknown product, or no 3D model (code MODEL_NOT_AVAILABLE) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
