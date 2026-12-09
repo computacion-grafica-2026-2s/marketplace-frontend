@@ -11,7 +11,6 @@ import { API, authHandlers, createState, errorBody, server } from "@/test/api-mo
 import { VALID, catalogHandlers, productFixture } from "@/test/catalog-mock";
 import { TOKEN, confirmationHandlers } from "@/test/order-mock";
 import {
-  PRODUCT_ID,
   QUOTATION_ID,
   quotationHandlers,
   quotationFixture,

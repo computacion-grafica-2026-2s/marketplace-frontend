@@ -3,7 +3,9 @@
 // placeholder products of marketplace-backend (decimal strings for numbers). Run: node e2e/mock-api.mjs
 // Env: MOCK_API_PORT (default 4010), MOCK_ALLOWED_ORIGIN (default http://localhost:3000).
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { fileURLToPath } from "node:url";
 
 const PORT = Number(process.env.MOCK_API_PORT || 4010);
 const ORIGIN = process.env.MOCK_ALLOWED_ORIGIN || "http://localhost:3000";
@@ -419,6 +421,25 @@ const errorEnvelope = (code, message, details = []) => ({
 });
 const publicUser = ({ id, name, email, role }) => ({ id, name, email, role });
 
+// 3D models. Only the music box has one (any valid configuration); every other product answers
+// 404 MODEL_NOT_AVAILABLE, like the products without files in the catalog. The GLB is the tiny
+// fixture of the viewer (three named boxes), served by this mock with CORS.
+const MODEL_PRODUCT_ID = "d3b497d5-832b-46d2-a6bf-766da1b3ad17";
+const SAMPLE_GLB = readFileSync(
+  fileURLToPath(new URL("../src/test/fixtures/sample-parts.glb", import.meta.url)),
+);
+const POSTER_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+const ASSET_HEADERS = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
+const MODEL_PARTS = [
+  { name: "Base_Mesa", label: "Base de la caja" },
+  { name: "Banca_Frontal", label: "Frente" },
+  { name: "Banca_Trasera", label: "Fondo" },
+];
+let modelRequests = 0;
+
 const server = createServer(async (req, res) => {
   const path = (req.url || "").split("?")[0];
   if (req.method === "OPTIONS") {
@@ -426,6 +447,16 @@ const server = createServer(async (req, res) => {
       "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     });
+  }
+  // Stand-in for the presigned bucket URLs of the 3D model: another origin than the page, public
+  // CORS and no credentials, like the bucket the viewer fetches from.
+  if (req.method === "GET" && path === "/__assets/model.glb") {
+    res.writeHead(200, { ...ASSET_HEADERS, "Content-Type": "model/gltf-binary" });
+    return res.end(SAMPLE_GLB);
+  }
+  if (req.method === "GET" && path === "/__assets/poster.png") {
+    res.writeHead(200, { ...ASSET_HEADERS, "Content-Type": "image/png" });
+    return res.end(POSTER_PNG);
   }
   if (path === `${BASE}/health`) return send(res, 200, { status: "ok" });
   if (req.method === "POST" && path === `${BASE}/auth/register`) {
@@ -564,7 +595,9 @@ const server = createServer(async (req, res) => {
   // Catalog and quotations require a valid access token, like the real backend.
   const authed = accessTokens.has((req.headers.authorization || "").replace("Bearer ", ""));
   const catalog =
-    /^\/api\/v1\/products(?:\/([^/]+))?(?:\/(parameters|validate-configuration))?$/.exec(path);
+    /^\/api\/v1\/products(?:\/([^/]+))?(?:\/(parameters|validate-configuration|model))?$/.exec(
+      path,
+    );
   const quotationRoute = /^\/api\/v1\/quotations(?:\/([^/]+))?(?:\/(status))?$/.exec(path);
   if (catalog || quotationRoute) {
     if (!authed) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
@@ -654,6 +687,24 @@ const server = createServer(async (req, res) => {
     if (action === "validate-configuration" && req.method === "POST") {
       const { configuration } = await readBody(req);
       return send(res, 200, validateConfig(PARAMETERS[id], configuration || {}));
+    }
+    if (action === "model" && req.method === "POST") {
+      const { configuration } = await readBody(req);
+      const result = validateConfig(PARAMETERS[id], configuration || {});
+      if (!result.valid) return fail(res, 422, "VALIDATION_FAILED", "Invalid configuration.");
+      if (id !== MODEL_PRODUCT_ID) {
+        return fail(res, 404, "MODEL_NOT_AVAILABLE", "No hay un modelo 3D disponible.");
+      }
+      modelRequests += 1;
+      const origin = `http://localhost:${PORT}`;
+      const tune = encodeURIComponent(String(result.normalized_configuration.tune));
+      return send(res, 200, {
+        catalog_version: "20261208T153000Z-ab12cd3",
+        glb_url: `${origin}/__assets/model.glb?tune=${tune}&n=${modelRequests}`,
+        poster_url: `${origin}/__assets/poster.png?n=${modelRequests}`,
+        expires_at: new Date(Date.now() + 900_000).toISOString(),
+        parts: MODEL_PARTS,
+      });
     }
   }
   if (req.method === "POST" && path === `${BASE}/quotations`) {
