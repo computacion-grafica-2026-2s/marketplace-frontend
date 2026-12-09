@@ -96,6 +96,10 @@ describe("final states", () => {
 describe("FAILED with a stable failure code", () => {
   const codes = [
     "MATERIAL_PRICE_MISSING",
+    "MODEL_NOT_FOUND",
+    "CATALOG_DISABLED",
+    "CATALOG_MISCONFIGURED",
+    "CATALOG_ACCESS_DENIED",
     "INVALID_FORMULA",
     "INVALID_PRODUCT_STRUCTURE",
     "PLANNING_DATA_INVALID",
@@ -131,6 +135,11 @@ describe("FAILED with a stable failure code", () => {
   it("a missing code falls back to the generic sentence", async () => {
     await showStatus("FAILED", null);
     expect(await screen.findByText(GENERIC_FAILURE_MESSAGE)).toBeInTheDocument();
+  });
+  it("MODEL_NOT_FOUND tells the customer to request another configuration", () => {
+    expect(friendlyFailureMessage("MODEL_NOT_FOUND")).toBe(
+      "Este producto aún no tiene un modelo 3D para la configuración elegida. Pide una nueva cotización con otra configuración.",
+    );
   });
   it("does not treat prototype property names as known codes", () => {
     expect(friendlyFailureMessage("toString")).toBe(GENERIC_FAILURE_MESSAGE);

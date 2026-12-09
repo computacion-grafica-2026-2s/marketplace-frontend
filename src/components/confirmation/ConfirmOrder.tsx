@@ -13,6 +13,7 @@ import { OrderSummary } from "@/components/orders/OrderDetail";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { QuotationModel } from "@/components/viewer3d/QuotationModel";
 import { listProductParameters } from "@/lib/api/catalog";
 import { confirmOrder, previewConfirmation } from "@/lib/api/confirmations";
 import { isApiError } from "@/lib/api/errors";
@@ -133,6 +134,12 @@ function Summary({
   return (
     <div className="stack">
       <h2>{quotation.product?.name ?? "Cotización"}</h2>
+      <QuotationModel
+        productId={quotation.product?.id}
+        configuration={quotation.configuration}
+        title={quotation.product?.name ?? "Cotización"}
+        enabled={authenticated}
+      />
       <ConfigurationCard rows={rows} />
       <Price quotation={quotation} />
       <Estimate quotation={quotation} />

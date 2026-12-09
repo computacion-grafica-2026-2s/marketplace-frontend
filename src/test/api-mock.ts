@@ -87,4 +87,14 @@ export function authHandlers(state: MockState) {
   ];
 }
 
-export const server = setupServer();
+/**
+ * Default handler: a product has no 3D model (what the backend answers for products without one).
+ * Tests that exercise the viewer override it with `server.use`.
+ */
+export const server = setupServer(
+  http.post(`${API}/products/:id/model`, () =>
+    HttpResponse.json(errorBody("MODEL_NOT_AVAILABLE", "No hay un modelo 3D disponible."), {
+      status: 404,
+    }),
+  ),
+);

@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { Alert } from "@/components/ui/Alert";
@@ -39,6 +39,12 @@ export interface ConfiguratorProps {
   initialMode?: ConfiguratorMode;
   /** Debounce before the server validation request. Tests pass a small value. */
   validationDelayMs?: number;
+  /**
+   * Called with the server-normalized configuration once the server says it is valid, and with
+   * `null` while a change is being checked or when it is invalid. Used by the page to request the
+   * 3D preview of exactly the configuration the server accepted.
+   */
+  onValidConfiguration?: (configuration: Configuration | null) => void;
 }
 function onlyScalars(value: Record<string, unknown> | null | undefined): Configuration | null {
   if (!value) return null;
@@ -53,6 +59,7 @@ export function Configurator({
   parameters,
   initialMode = "summary",
   validationDelayMs = DEFAULT_VALIDATION_DELAY_MS,
+  onValidConfiguration,
 }: ConfiguratorProps) {
   const router = useRouter();
   const idPrefix = useId();
@@ -105,6 +112,12 @@ export function Configurator({
   }
   const serverValid = validation.status === "done" && validation.result.valid === true;
   const destinationErrors = validateDestination(destination);
+  const validKey = serverValid
+    ? JSON.stringify(onlyScalars(validation.result.normalized_configuration) ?? configuration)
+    : null;
+  useEffect(() => {
+    onValidConfiguration?.(validKey === null ? null : (JSON.parse(validKey) as Configuration));
+  }, [validKey, onValidConfiguration]);
   function setValue(name: string, value: FormValue) {
     setEntered((current) => ({ ...current, [name]: value }));
     setTouched((current) => new Set(current).add(name));

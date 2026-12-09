@@ -1966,3 +1966,41 @@ html[data-theme="dark"] .badge-warning {
   border-radius: var(--radius);
   border: 1px solid var(--color-border);
 }
+
+/* 3D preview inside pages */
+.model-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.model-preview-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.product-summary-3d {
+  /* The viewer, its toolbar and the parts panel can be taller than the screen: no sticky column. */
+  position: static;
+}
+.product-summary-3d .model-preview {
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.model-preview .viewer3d-canvas {
+  max-height: min(70vh, 26rem);
+}
+.viewer3d-toolbar,
+.viewer3d-parts {
+  min-width: 0;
+}
+@media (max-width: 40rem) {
+  .viewer3d-canvas {
+    aspect-ratio: 1 / 1;
+    min-height: 14rem;
+    max-height: 22rem;
+  }
+  .viewer3d-btn {
+    flex: 1 1 calc(50% - var(--space-2));
+  }
+}
