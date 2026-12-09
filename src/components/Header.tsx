@@ -7,7 +7,7 @@ import type { IconName } from "@/components/ui/Icon";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { LogoSymbol } from "@/components/ui/Logo";
+import { LogoHorizontal } from "@/components/ui/Logo";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { applyTheme, useAppliedTheme } from "@/lib/theme";
 
@@ -50,8 +50,8 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link href="/" className="brand" aria-label="Ir al catálogo">
-          <LogoSymbol className="brand-mark" />
+        <Link href="/" className="brand" aria-label="Nexora, ir al catálogo">
+          <LogoHorizontal className="brand-logo" height={36} />
         </Link>
         <nav aria-label="Principal" className="nav">
           {status === "authenticated" ? (

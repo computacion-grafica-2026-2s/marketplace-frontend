@@ -6,8 +6,8 @@ import { AuthProvider } from "@/lib/auth/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Productos paramétricos", template: "%s" },
-  description: "Productos paramétricos, configurados y cotizados en línea.",
+  title: { default: "Nexora", template: "%s" },
+  description: "Nexora: productos personalizables, configurados y cotizados en línea.",
 };
 
 /**
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <footer className="site-footer">
             <div className="container footer-inner">
               <LogoSymbol className="footer-mark" size={20} />
-              <span>Productos paramétricos, configurados y cotizados en línea.</span>
+              <span>Nexora · Productos personalizables, configurados y cotizados en línea.</span>
               <span className="footer-status">Espacio de trabajo seguro</span>
             </div>
           </footer>
