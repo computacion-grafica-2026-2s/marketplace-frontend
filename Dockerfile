@@ -5,10 +5,10 @@ RUN npm ci
 
 FROM node:22-alpine AS build
 WORKDIR /app
-# NEXT_PUBLIC_* values are inlined into the browser bundle at build time.
-# Default points at the Railway backend deployment so the production build works even when the
-# platform does not inject this as a build arg. Override with --build-arg for other environments.
-ARG NEXT_PUBLIC_API_BASE_URL=https://marketplace-backend-production-e9d0b73e.up.railway.app/api/v1
+# NEXT_PUBLIC_* values are inlined into the browser bundle at build time. The default is the
+# relative /api/v1, served by this same Next.js server, which proxies to BACKEND_INTERNAL_URL.
+# BACKEND_INTERNAL_URL and PROXY_SHARED_SECRET are read at run time: do not set them here.
+ARG NEXT_PUBLIC_API_BASE_URL=/api/v1
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
