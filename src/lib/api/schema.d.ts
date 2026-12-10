@@ -278,6 +278,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quotations/{quotation_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the order of one's own quotation from the web (same transaction as the emailed link) */
+        post: operations["confirm_quotation_order_api_v1_quotations__quotation_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -1139,7 +1156,10 @@ export interface components {
             estimated_delivery_date: string | null;
             /** Destination Country Code */
             destination_country_code: string;
-            /** Failure Reason */
+            /**
+             * Failure Reason
+             * @description Stable code of why the quotation failed (null when it did not). Calculation: MATERIAL_PRICE_MISSING, INVALID_FORMULA, INVALID_PRODUCT_STRUCTURE, PLANNING_DATA_INVALID, CURRENCY_MISMATCH, DURATION_UNKNOWN, CAD_MAPPING_INVALID, ESTIMATE_UNAVAILABLE, CALCULATION_FAILED. 3D catalog: MODEL_NOT_FOUND, CATALOG_NOT_PUBLISHED, CATALOG_ACCESS_DENIED, CATALOG_MISCONFIGURED, CATALOG_MANIFEST_INVALID. PDF: CAD_GENERATION_FAILED, CAD_PAYLOAD_INVALID, CAD_<category>.
+             */
             failure_reason: string | null;
             /**
              * Created At
@@ -1209,7 +1229,10 @@ export interface components {
             estimated_delivery_date: string | null;
             /** Destination Country Code */
             destination_country_code: string;
-            /** Failure Reason */
+            /**
+             * Failure Reason
+             * @description Stable code of why the quotation failed (null when it did not). Calculation: MATERIAL_PRICE_MISSING, INVALID_FORMULA, INVALID_PRODUCT_STRUCTURE, PLANNING_DATA_INVALID, CURRENCY_MISMATCH, DURATION_UNKNOWN, CAD_MAPPING_INVALID, ESTIMATE_UNAVAILABLE, CALCULATION_FAILED. 3D catalog: MODEL_NOT_FOUND, CATALOG_NOT_PUBLISHED, CATALOG_ACCESS_DENIED, CATALOG_MISCONFIGURED, CATALOG_MANIFEST_INVALID. PDF: CAD_GENERATION_FAILED, CAD_PAYLOAD_INVALID, CAD_<category>.
+             */
             failure_reason: string | null;
             /**
              * Created At
@@ -2324,6 +2347,11 @@ export interface components {
             expires_at: string;
             /** Order Id */
             order_id: string | null;
+            /**
+             * Can Confirm
+             * @description True when the owner can confirm now: status SENT, not expired and no order yet.
+             */
+            can_confirm: boolean;
         };
         /** QuotationStatusResponse */
         QuotationStatusResponse: {
@@ -2339,7 +2367,10 @@ export interface components {
             status: "PENDING" | "CALCULATING" | "GENERATING_CAD" | "GENERATING_PDF" | "SENDING_EMAIL" | "SENT" | "ACCEPTED" | "EXPIRED" | "FAILED" | "REQUIRES_REVIEW";
             /** Progress Step */
             progress_step: number | null;
-            /** Failure Reason */
+            /**
+             * Failure Reason
+             * @description Stable code of why the quotation failed (null when it did not). Calculation: MATERIAL_PRICE_MISSING, INVALID_FORMULA, INVALID_PRODUCT_STRUCTURE, PLANNING_DATA_INVALID, CURRENCY_MISMATCH, DURATION_UNKNOWN, CAD_MAPPING_INVALID, ESTIMATE_UNAVAILABLE, CALCULATION_FAILED. 3D catalog: MODEL_NOT_FOUND, CATALOG_NOT_PUBLISHED, CATALOG_ACCESS_DENIED, CATALOG_MISCONFIGURED, CATALOG_MANIFEST_INVALID. PDF: CAD_GENERATION_FAILED, CAD_PAYLOAD_INVALID, CAD_<category>.
+             */
             failure_reason: string | null;
             /**
              * Expires At
@@ -3086,6 +3117,37 @@ export interface operations {
             header?: never;
             path: {
                 token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_quotation_order_api_v1_quotations__quotation_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quotation_id: string;
             };
             cookie?: never;
         };

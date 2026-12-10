@@ -9,6 +9,7 @@ import {
   quotationFixture,
 } from "@/test/quotation-mock";
 import { QuotationDetail } from "./QuotationDetail";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(() => vi.useRealTimers());
 async function renderDetail(
   overrides: Parameters<typeof quotationFixture>[0] = {},

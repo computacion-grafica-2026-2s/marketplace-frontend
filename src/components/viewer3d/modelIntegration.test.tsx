@@ -206,12 +206,19 @@ describe("quotation detail", () => {
   });
 
   it("shows nothing extra when there is no model", async () => {
-    const mock = renderDetail(noModel);
-    await screen.findByRole("heading", { name: "Interior study" });
-    await waitFor(() => expect(mock.bodies).toHaveLength(1));
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByRole("heading", { name: "Modelo 3D" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    // The fixture expires on 2026-12-03: fix the clock before it so no "vencida" alert appears.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-26T04:08:24Z"));
+    try {
+      const mock = renderDetail(noModel);
+      await screen.findByRole("heading", { name: "Interior study" });
+      await waitFor(() => expect(mock.bodies).toHaveLength(1));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByRole("heading", { name: "Modelo 3D" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("offers Reintentar when the model service fails", async () => {
