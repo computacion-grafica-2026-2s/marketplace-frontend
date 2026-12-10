@@ -11,11 +11,12 @@ async function registerAndLogin(page: Page) {
   await page.goto("/register");
   await page.getByLabel("Nombre").fill("Config Tester");
   await page.getByLabel("Correo electrónico").fill(email);
-  await page.getByLabel("Contraseña").fill(password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(password);
+  await page.getByLabel("Confirmar contraseña").fill(password);
   await page.getByRole("button", { name: "Registrarse" }).click();
   await expect(page).toHaveURL(/\/login\?registered=1/);
   await page.getByLabel("Correo electrónico").fill(email);
-  await page.getByLabel("Contraseña").fill(password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("heading", { name: /Bienvenido, Config Tester/ })).toBeVisible();
 }

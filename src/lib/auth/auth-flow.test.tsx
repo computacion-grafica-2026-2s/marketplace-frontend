@@ -114,6 +114,7 @@ describe("register", () => {
     await user.type(screen.getByLabelText("Nombre"), "Ada Lovelace");
     await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
     await user.type(screen.getByLabelText("Contraseña"), "a-long-password-1");
+    await user.type(screen.getByLabelText("Confirmar contraseña"), "a-long-password-1");
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login?registered=1"));
   });
@@ -125,6 +126,7 @@ describe("register", () => {
     await user.type(screen.getByLabelText("Nombre"), "Ada");
     await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
     await user.type(screen.getByLabelText("Contraseña"), "short");
+    await user.type(screen.getByLabelText("Confirmar contraseña"), "short");
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
     const field = screen.getByLabelText("Contraseña");
     expect(field).toHaveAttribute("aria-invalid", "true");
@@ -132,6 +134,48 @@ describe("register", () => {
     expect(nav.push).not.toHaveBeenCalled();
   });
 
+  it("shows an accessible error and does not call the API when the passwords differ", async () => {
+    const registerCalls = vi.fn();
+    server.use(
+      http.post(`${API}/auth/register`, () => {
+        registerCalls();
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    withAuth(<RegisterForm />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Nombre"), "Ada");
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "a-long-password-1");
+    await user.type(screen.getByLabelText("Confirmar contraseña"), "a-long-password-2");
+    await user.click(screen.getByRole("button", { name: "Registrarse" }));
+    const confirm = screen.getByLabelText("Confirmar contraseña");
+    const message = screen.getByText("Las contraseñas no coinciden.");
+    expect(confirm).toHaveAttribute("aria-invalid", "true");
+    expect(confirm).toHaveAttribute("aria-describedby", expect.stringContaining(message.id));
+    expect(screen.getByLabelText("Contraseña")).not.toHaveAttribute("aria-invalid");
+    expect(confirm).toHaveAttribute("autocomplete", "new-password");
+    expect(registerCalls).not.toHaveBeenCalled();
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+  it("does not send the confirmation to the backend", async () => {
+    let body: Record<string, unknown> | undefined;
+    server.use(
+      http.post(`${API}/auth/register`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    withAuth(<RegisterForm />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Nombre"), "Ada");
+    await user.type(screen.getByLabelText("Correo electrónico"), "ada@example.com");
+    await user.type(screen.getByLabelText("Contraseña"), "a-long-password-1");
+    await user.type(screen.getByLabelText("Confirmar contraseña"), "a-long-password-1");
+    await user.click(screen.getByRole("button", { name: "Registrarse" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/login?registered=1"));
+    expect(body).toEqual({ name: "Ada", email: "ada@example.com", password: "a-long-password-1" });
+  });
   it("renders the server error and correlation id", async () => {
     server.use(...authHandlers(createState()));
     withAuth(<RegisterForm />);
@@ -139,6 +183,7 @@ describe("register", () => {
     await user.type(screen.getByLabelText("Nombre"), "Ada");
     await user.type(screen.getByLabelText("Correo electrónico"), "taken@example.com");
     await user.type(screen.getByLabelText("Contraseña"), "a-long-password-1");
+    await user.type(screen.getByLabelText("Confirmar contraseña"), "a-long-password-1");
     await user.click(screen.getByRole("button", { name: "Registrarse" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("This email is already registered.");

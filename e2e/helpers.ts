@@ -29,7 +29,8 @@ export async function registerAndLogin(page: Page, user: TestUser) {
   await page.goto("/register");
   await page.getByLabel("Nombre").fill(user.name);
   await page.getByLabel("Correo electrónico").fill(user.email);
-  await page.getByLabel("Contraseña").fill(user.password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(user.password);
+  await page.getByLabel("Confirmar contraseña").fill(user.password);
   await page.getByRole("button", { name: "Registrarse" }).click();
   await expect(page).toHaveURL(/\/login\?registered=1/);
   await login(page, user);
