@@ -8,6 +8,13 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { createQuotation } from "@/lib/api/quotations";
 import type { ProductParameter } from "@/lib/api/types";
+import { useOptionalAuth } from "@/lib/auth/AuthProvider";
+import {
+  clearPendingConfiguration,
+  peekPendingConfiguration,
+  savePendingConfiguration,
+} from "@/lib/auth/pending-configuration";
+import { loginUrlFor } from "@/lib/auth/redirect";
 import {
   DESTINATION_FIELD_ORDER,
   EMPTY_DESTINATION,
@@ -65,10 +72,14 @@ export function Configurator({
   onValidatingChange,
 }: ConfiguratorProps) {
   const router = useRouter();
+  const anonymous = useOptionalAuth()?.status === "anonymous";
   const idPrefix = useId();
   const definitions = useMemo(() => sortParameters(parameters), [parameters]);
-  const [mode, setMode] = useState<ConfiguratorMode>(initialMode);
-  const [entered, setEntered] = useState<FormValues>({});
+  // A visitor who logged in to quote comes back here: restore the values they had chosen. The
+  // Configurator only renders on the client (after the product loads), so reading storage is safe.
+  const [pending] = useState(() => peekPendingConfiguration(productId));
+  const [mode, setMode] = useState<ConfiguratorMode>(pending ? "custom" : initialMode);
+  const [entered, setEntered] = useState<FormValues>(pending ?? {});
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [destination, setDestination] = useState<DestinationValues>(EMPTY_DESTINATION);
   const [destinationTouched, setDestinationTouched] = useState<ReadonlySet<DestinationField>>(
@@ -78,6 +89,9 @@ export function Configurator({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const customising = mode === "custom";
+  useEffect(() => {
+    if (pending) clearPendingConfiguration();
+  }, [pending]);
   // Defaults for parameters the user has not touched, so parameters added later appear. In summary
   // mode nothing is entered, so every parameter keeps its API default.
   const values = useMemo(
@@ -146,6 +160,12 @@ export function Configurator({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!serverValid || submitting || validation.status !== "done") return;
+    if (anonymous) {
+      // Quoting needs a session: log in and come back to this product with the same values.
+      if (customising) savePendingConfiguration(productId, entered);
+      router.push(loginUrlFor(`/products/${encodeURIComponent(productId)}`));
+      return;
+    }
     setSubmitted(true);
     const firstInvalid = DESTINATION_FIELD_ORDER.find((field) => destinationErrors[field]);
     if (firstInvalid) {
@@ -262,6 +282,10 @@ export function Configurator({
         </Button>
         {!serverValid ? (
           <p className="field-hint">Disponible cuando la configuración sea válida.</p>
+        ) : anonymous ? (
+          <p className="field-hint">
+            Para pedir la cotización te pedimos iniciar sesión. Conservamos tu configuración.
+          </p>
         ) : null}
       </div>
     </form>

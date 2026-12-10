@@ -33,6 +33,8 @@ describe("Header brand", () => {
     renderHeader();
     expect(await screen.findByRole("link", { name: "Iniciar sesión" })).toBeInTheDocument();
     expectBrand();
+    expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("link", { name: "Mis cotizaciones" })).not.toBeInTheDocument();
   });
 
   it("keeps the logo link separate from the Home link when signed in", async () => {

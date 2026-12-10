@@ -91,6 +91,9 @@ export function Header() {
             </>
           ) : status === "anonymous" ? (
             <>
+              <NavLink href="/" icon="home">
+                Inicio
+              </NavLink>
               <NavLink href="/login" icon="account">
                 Iniciar sesión
               </NavLink>

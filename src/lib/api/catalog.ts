@@ -2,11 +2,11 @@ import { apiFetch } from "./client";
 import type { ConfigurationValidation, Product, ProductModel, ProductParameter } from "./types";
 /** Numeric parameter values and limits are canonical decimal strings. Never convert them. */
 export function listProducts(signal?: AbortSignal): Promise<Product[]> {
-  return apiFetch<Product[]>("/products", { signal });
+  return apiFetch<Product[]>("/products", { signal, auth: false });
 }
 /** 404 for unknown, inactive or COMPONENT products. */
 export function getProduct(productId: string, signal?: AbortSignal): Promise<Product> {
-  return apiFetch<Product>(`/products/${encodeURIComponent(productId)}`, { signal });
+  return apiFetch<Product>(`/products/${encodeURIComponent(productId)}`, { signal, auth: false });
 }
 /** Definitions ordered by display_order, used to render the configurator. */
 export function listProductParameters(
@@ -15,6 +15,7 @@ export function listProductParameters(
 ): Promise<ProductParameter[]> {
   return apiFetch<ProductParameter[]>(`/products/${encodeURIComponent(productId)}/parameters`, {
     signal,
+    auth: false,
   });
 }
 /**
@@ -28,7 +29,7 @@ export function validateConfiguration(
 ): Promise<ConfigurationValidation> {
   return apiFetch<ConfigurationValidation>(
     `/products/${encodeURIComponent(productId)}/validate-configuration`,
-    { method: "POST", body: { configuration }, signal },
+    { method: "POST", body: { configuration }, signal, auth: false },
   );
 }
 
@@ -73,9 +74,9 @@ export async function fetchProductModel(
   const model = await apiFetch<ProductModel>(`/products/${encodeURIComponent(productId)}/model`, {
     method: "POST",
     body: { configuration },
-    // The endpoint authenticates with the in-memory bearer token and never reads cookies, so no
-    // cookie is sent. The refresh after a 401 is a separate request (`refreshAccessToken`) that
-    // sets its own `credentials: "include"`, so omitting them here does not affect it.
+    // Public endpoint: no token (so no 401 refresh) and no cookies. The session refresh is a
+    // separate request (`refreshAccessToken`) that sets its own `credentials: "include"`.
+    auth: false,
     credentials: "omit",
     signal,
     onResponse: (response) => {
