@@ -202,6 +202,17 @@ docker run --rm -p 3000:3000 -e BACKEND_INTERNAL_URL=http://host.docker.internal
 
 `NEXT_PUBLIC_API_BASE_URL` (default `/api/v1`) is fixed at build time. `BACKEND_INTERNAL_URL` and `PROXY_SHARED_SECRET` are read when the container runs.
 
+## Email logo (`public/brand/logo-email.png`)
+
+The backend emails load this PNG from `<APP_BASE_URL>/brand/logo-email.png` (email clients do not render SVG reliably). It is 240x64 px (2x of the 120x32 display size), transparent, white wordmark for the dark email header (`#111827`). Regenerate it from `logo-horizontal.svg` with `rsvg-convert` (librsvg):
+
+```bash
+sed -e 's/currentColor/#ffffff/g' -e 's/var(--color-bg, #e9e9e6)/#111827/g' public/brand/logo-horizontal.svg > /tmp/logo-email.svg
+rsvg-convert -w 240 -h 64 /tmp/logo-email.svg -o public/brand/logo-email.png
+```
+
+Keep the file name and size: the backend template fixes `width="120" height="32"`.
+
 ## Design tokens and components
 
 Tokens are CSS variables in `src/app/globals.css` (off-white and white surfaces, neutral palette, subtle borders and shadows). Base components in `src/components/ui`: `Button`, `Input`, `Card`, `Alert`, `Spinner`. `ErrorAlert` renders an API error with its message, field details and correlation id.
