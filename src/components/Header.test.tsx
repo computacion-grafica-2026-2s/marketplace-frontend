@@ -21,7 +21,7 @@ function renderHeader() {
 
 function expectBrand() {
   const banner = screen.getByRole("banner");
-  const brand = within(banner).getByRole("link", { name: "Ir al catálogo" });
+  const brand = within(banner).getByRole("link", { name: "Nexora, ir al catálogo" });
   expect(brand).toHaveAttribute("href", "/");
   expect(brand.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   expect(banner).not.toHaveTextContent(/marketplace/i);

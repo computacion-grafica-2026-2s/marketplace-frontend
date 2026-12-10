@@ -1,16 +1,26 @@
-# Logotipo
+# Logotipo de Nexora
 
 ## Idea
 
-El símbolo es un cubo isométrico con un nodo de control en el vértice central. El cubo representa un producto y el nodo representa los parámetros que el cliente ajusta al configurarlo.
+El símbolo es una "N" (inicial de Nexora) con un nodo de control sobre su diagonal. La N representa la marca y el nodo representa los parámetros que el cliente ajusta al configurar un producto.
 
 ## Construcción
 
 - Cuadrícula de 32x32 unidades con una base cuadrada de esquinas redondeadas (`rx` 7.5).
-- Cubo: hexágono `M16 5 27 10.5v11L16 27 5 21.5v-11Z` (proyección 2:1), relleno con el color de fondo y con un trazo del mismo color de 1.5 unidades para redondear los vértices.
-- Costuras en "Y" de 2.5 unidades (`M3 9.5 16 16 29 9.5M16 16v13`) en el color de la base, que dividen el cubo en tres caras sólidas.
-- Nodo de control en (16, 16): anillo de radio 3.75 en el color de la base y centro de radio 1.75 en el color de fondo.
-- Logotipo horizontal: símbolo seguido de "Productos paramétricos" dibujado como un solo trazo monolínea de 2 unidades (sin fuentes), en un `viewBox` de 280x32. Las letras usan las líneas y=8, 12, 20 y 24.
+- Letra N: trazo `M10 23V9l12 14V9` de 3.2 unidades, con extremos y uniones redondeados, en el color de fondo del tema.
+- Nodo de control en (16, 16): disco de radio 3.5 en el color de la base y centro de radio 1.6 en el color de fondo.
+- Logotipo horizontal: símbolo seguido de "Nexora" como contornos rellenos (no trazo ni fuente), en un `viewBox` de 120x32. Las mayúsculas ocupan de y=8 a y=24.
+
+## Cómo se generó el texto
+
+El texto no usa fuentes en tiempo de ejecución. Los contornos salen de Roboto Bold con fontTools:
+
+```
+pip install fonttools
+python3 scripts/brand/gen_wordmark.py /usr/share/fonts/TTF/Roboto-Bold.ttf
+```
+
+El script imprime el ancho del `viewBox` y el atributo `d` del trazado. Ese `d` se pega en `TEXT_PATH` de `src/components/ui/Logo.tsx` y en `public/brand/logo-horizontal.svg`. Roboto se distribuye con licencia Apache 2.0, que permite este uso.
 
 ## Zona de respeto
 
@@ -19,7 +29,7 @@ Deja libre alrededor del logotipo, en los cuatro lados, 1/4 del lado del símbol
 ## Tamaño mínimo
 
 - Símbolo: 16 px de lado.
-- Logotipo horizontal: 24 px de alto (el trazo del texto queda en 1.5 px).
+- Logotipo horizontal: 24 px de alto.
 
 ## Qué archivo usar
 
@@ -27,10 +37,10 @@ Deja libre alrededor del logotipo, en los cuatro lados, 1/4 del lado del símbol
 | ----------------------------------- | -------------------------------------------------------------------- |
 | Interfaz de la aplicación           | `LogoSymbol` y `LogoHorizontal` de `src/components/ui/Logo.tsx`      |
 | Pestaña del navegador               | `src/app/icon.svg`                                                   |
-| Icono de Apple (pantalla de inicio) | `src/app/apple-icon.png` (180x180)                                   |
+| Icono de Apple (pantalla de inicio) | `src/app/apple-icon.png` (180x180, fondo oscuro a sangre)            |
 | Documentos externos                 | `public/brand/logo-simbolo.svg` y `public/brand/logo-horizontal.svg` |
 
-Los colores salen de `currentColor` (la base y las costuras) y del fondo del tema (las caras). Los archivos de `public/brand/` usan `var(--color-bg, #e9e9e6)` para verse bien fuera de la aplicación. El favicon tiene colores fijos y cambia con `prefers-color-scheme`.
+Los colores salen de `currentColor` (la base, el nodo y el texto) y del fondo del tema (la N). Los archivos de `public/brand/` usan `var(--color-bg, #e9e9e6)` para verse bien fuera de la aplicación. El favicon tiene colores fijos y cambia con `prefers-color-scheme`. El PNG de Apple se renderizó con `rsvg-convert` a partir de un SVG equivalente con la N al 80 %.
 
 ## Usos correctos
 
@@ -40,12 +50,7 @@ Los colores salen de `currentColor` (la base y las costuras) y del fondo del tem
 ## Usos incorrectos
 
 - Deformar o estirar el logotipo.
-- Rotarlo, salvo la animación de hover del encabezado.
+- Rotarlo, salvo la animación de hover del símbolo.
 - Añadir sombras, degradados o colores fuera del tema.
-- Cambiar el trazo de las letras por una tipografía.
+- Sustituir el texto por una tipografía distinta.
 - Ponerlo sobre fotos o fondos sin contraste.
-- Añadir un nombre comercial.
-
-## Pendiente
-
-La aplicación todavía no tiene nombre comercial. Cuando el equipo lo confirme, habrá que actualizar el logotipo horizontal.

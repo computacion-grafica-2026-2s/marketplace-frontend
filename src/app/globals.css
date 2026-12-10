@@ -1168,6 +1168,12 @@ h2 {
   box-shadow: var(--shadow-md);
 }
 
+.brand-logo {
+  display: block;
+  height: 2.25rem;
+  width: auto;
+}
+
 .nav {
   gap: 0.35rem;
 }
