@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { API, errorBody, server } from "@/test/api-mock";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
+import { savePendingConfiguration } from "@/lib/auth/pending-configuration";
+import { API, authHandlers, createState, errorBody, server } from "@/test/api-mock";
 import {
   VALID,
   catalogHandlers,
@@ -432,5 +434,58 @@ describe("destination and request quotation", () => {
     expect(await screen.findByText("The request is invalid.")).toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
     expect(submit()).toBeEnabled();
+  });
+});
+
+describe("visitante sin sesión", () => {
+  it("al pedir la cotización lleva a /login y guarda solo los valores del producto", async () => {
+    server.use(
+      ...catalogHandlers({}).handlers,
+      ...authHandlers(createState({ refreshValid: false })),
+    );
+    const user = userEvent.setup();
+    window.sessionStorage.clear();
+    render(
+      <AuthProvider>
+        <Configurator
+          productId={PRODUCT_ID}
+          parameters={parameterFixture}
+          initialMode="custom"
+          validationDelayMs={DELAY}
+        />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText(/te pedimos iniciar sesión/)).toBeInTheDocument();
+    await replaceValue(user, screen.getByLabelText("Width (mm)"), "1500");
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await user.click(submit());
+    expect(nav.push).toHaveBeenCalledWith(
+      `/login?next=${encodeURIComponent(`/products/${PRODUCT_ID}`)}`,
+    );
+    const stored = JSON.parse(
+      window.sessionStorage.getItem("nexora:pending-configuration") ?? "{}",
+    );
+    expect(stored.productId).toBe(PRODUCT_ID);
+    expect(stored.values.width).toBe("1500");
+    expect(JSON.stringify(stored)).not.toMatch(/city|country|address/i);
+  });
+
+  it("al volver del inicio de sesión restaura la configuración elegida", async () => {
+    server.use(
+      ...catalogHandlers({}).handlers,
+      ...authHandlers(createState({ refreshValid: true })),
+    );
+    savePendingConfiguration(PRODUCT_ID, { width: "1500" });
+    render(
+      <AuthProvider>
+        <Configurator
+          productId={PRODUCT_ID}
+          parameters={parameterFixture}
+          validationDelayMs={DELAY}
+        />
+      </AuthProvider>,
+    );
+    expect(await screen.findByLabelText("Width (mm)")).toHaveValue(1500);
+    expect(window.sessionStorage.getItem("nexora:pending-configuration")).toBeNull();
   });
 });

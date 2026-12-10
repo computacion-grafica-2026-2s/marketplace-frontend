@@ -637,14 +637,14 @@ const server = createServer(async (req, res) => {
     if (!found) return fail(res, 404, "NOT_FOUND", "Resource not found.");
     return send(res, 200, orderBody(found));
   }
-  // Catalog and quotations require a valid access token, like the real backend.
+  // Quotations require a valid access token. The catalog (products) is public, like the real backend.
   const authed = accessTokens.has((req.headers.authorization || "").replace("Bearer ", ""));
   const catalog =
     /^\/api\/v1\/products(?:\/([^/]+))?(?:\/(parameters|validate-configuration|model))?$/.exec(
       path,
     );
   const quotationRoute = /^\/api\/v1\/quotations(?:\/([^/]+))?(?:\/(status))?$/.exec(path);
-  if (catalog || quotationRoute) {
+  if (quotationRoute) {
     if (!authed) return fail(res, 401, "INVALID_CREDENTIALS", "Not authenticated.");
   }
   const owner = accessTokens.get((req.headers.authorization || "").replace("Bearer ", ""));
