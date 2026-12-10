@@ -201,7 +201,7 @@ export function Configurator({
       {customising ? (
         <Card title="Configuración">
           {definitions.length === 0 ? (
-            <p className="muted">Este producto no tiene parámetros para configurar.</p>
+            <p className="muted">Este producto no tiene opciones para personalizar.</p>
           ) : (
             <div className="form-grid">
               {definitions.map((def) => (

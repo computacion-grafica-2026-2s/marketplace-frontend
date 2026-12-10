@@ -14,8 +14,7 @@ export default function HomePage() {
           </p>
           <h1 id="dashboard-title">Bienvenido, {user?.name}</h1>
           <p className="hero-copy">
-            Elige una categoría para ver los productos, define sus parámetros y pide una cotización
-            detallada desde un solo lugar.
+            Elige tu producto, personalízalo y recibe una cotización con precio y plazo en minutos.
           </p>
         </div>
         <ol className="process-list" aria-label="Proceso de cotización">
@@ -25,7 +24,7 @@ export default function HomePage() {
           </li>
           <li>
             <span className="process-number">02</span>
-            <span>Configurar</span>
+            <span>Personalizar</span>
           </li>
           <li>
             <span className="process-number">03</span>

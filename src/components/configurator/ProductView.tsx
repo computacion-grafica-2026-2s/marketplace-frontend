@@ -94,7 +94,7 @@ export function ProductView({
             />
             <div className="product-heading stack-sm">
               <p className="eyebrow">
-                <Icon name="box" size={16} /> Configurador de producto
+                <Icon name="box" size={16} /> Personaliza tu producto
               </p>
               <h1>{product.name}</h1>
               {product.description ? <p className="muted">{product.description}</p> : null}
@@ -102,7 +102,7 @@ export function ProductView({
           </div>
           <div className="product-summary-note">
             <Icon name="settings" size={19} />
-            <p>Ajusta los parámetros disponibles. Cada valor se valida antes de cotizar.</p>
+            <p>Elige las opciones disponibles. Revisamos cada elección antes de cotizar.</p>
           </div>
         </aside>
         <div className="configurator-panel">

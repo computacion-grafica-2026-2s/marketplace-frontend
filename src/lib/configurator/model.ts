@@ -71,7 +71,7 @@ const MESSAGES: Record<string, string> = {
   OUT_OF_RANGE: "Este valor está fuera del rango permitido.",
   NOT_IN_STEP: "Este valor no coincide con el incremento permitido.",
   INVALID_OPTION: "Elige una de las opciones de la lista.",
-  UNKNOWN_PARAMETER: "Este parámetro no forma parte del producto.",
+  UNKNOWN_PARAMETER: "Esta opción no forma parte del producto.",
 };
 /** Fallback text when the server sends no message. The server message is preferred. */
 export function messageForCode(code: string): string {

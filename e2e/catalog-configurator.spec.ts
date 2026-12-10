@@ -20,7 +20,9 @@ async function registerAndLogin(page: Page) {
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByRole("heading", { name: /Bienvenido, Config Tester/ })).toBeVisible();
 }
-test("catálogo y configurador: de las categorías a una configuración válida", async ({ page }) => {
+test("catálogo y personalización: de las categorías a una configuración válida", async ({
+  page,
+}) => {
   await registerAndLogin(page);
   await test.step("un producto desconocido muestra el estado de no encontrado", async () => {
     await page.goto("/products/00000000-0000-4000-8000-000000000000");
@@ -41,7 +43,7 @@ test("catálogo y configurador: de las categorías a una configuración válida"
     await expect(page.getByText("Modelo por defecto")).toBeVisible();
     await expect(page.getByRole("button", { name: "Pedir este modelo" })).toBeEnabled();
   });
-  await test.step("al personalizar aparece el configurador editable", async () => {
+  await test.step("al personalizar aparecen las opciones editables", async () => {
     await page.getByRole("button", { name: "Personalizar" }).click();
   });
   const width = page.getByLabel(/Table width/).first();

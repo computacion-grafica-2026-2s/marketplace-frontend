@@ -12,7 +12,7 @@ const INTERIOR_STUDY = "/products/49646096-de4f-4813-9975-ebf75121cfd0";
 const isModelRequest = (request: Request) =>
   request.method() === "POST" && /\/products\/[^/]+\/model$/.test(request.url());
 
-test("configurador con modelo 3D: visor, piezas, cambio de opción y nota del PDF", async ({
+test("personalización con modelo 3D: visor, piezas, cambio de opción y nota del PDF", async ({
   page,
 }) => {
   await registerAndLogin(page, newUser("model"));

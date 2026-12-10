@@ -85,7 +85,7 @@ describe("rendering from definitions", () => {
   it("renders a product with no parameters", () => {
     setup({}, []);
     expect(
-      screen.getByText("Este producto no tiene parámetros para configurar."),
+      screen.getByText("Este producto no tiene opciones para personalizar."),
     ).toBeInTheDocument();
   });
 });

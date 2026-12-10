@@ -142,7 +142,7 @@ describe("ProductView (nivel 3: página de producto)", () => {
     );
     expect(screen.getByRole("button", { name: "Personalizar" })).toBeInTheDocument();
   });
-  it("muestra el configurador completo tras elegir Personalizar", async () => {
+  it("muestra las opciones completas tras elegir Personalizar", async () => {
     server.use(...catalogHandlers({ parameters: [...parameterFixture, extraParameter] }).handlers);
     render(<ProductView productId={productFixture.id as string} validationDelayMs={10} />);
     await screen.findByRole("heading", { name: "Study table" });
