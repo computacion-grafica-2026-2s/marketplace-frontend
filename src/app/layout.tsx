@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Nexora", template: "%s" },
-  description: "Nexora: productos personalizables, configurados y cotizados en línea.",
+  description: "Nexora: productos a tu medida, fabricados con calidad.",
 };
 
 /**
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <footer className="site-footer">
             <div className="container footer-inner">
               <LogoSymbol className="footer-mark" size={20} />
-              <span>Nexora · Productos personalizables, configurados y cotizados en línea.</span>
+              <span>Nexora · Productos a tu medida, fabricados con calidad.</span>
               <span className="footer-status">Espacio de trabajo seguro</span>
             </div>
           </footer>

@@ -7,7 +7,7 @@ import { defaultValueText } from "@/lib/catalog/defaults";
  */
 export function DefaultModelSummary({ definitions }: { definitions: readonly ProductParameter[] }) {
   if (definitions.length === 0) {
-    return <p className="muted">Este producto no tiene opciones configurables.</p>;
+    return <p className="muted">Este producto no tiene opciones para personalizar.</p>;
   }
   return (
     <dl className="summary-list" aria-label="Valores del modelo por defecto">
