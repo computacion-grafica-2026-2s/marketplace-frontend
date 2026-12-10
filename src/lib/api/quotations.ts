@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type {
+  Order,
   Quotation,
   QuotationCreate,
   QuotationPage,
@@ -35,6 +36,17 @@ export interface ListQuotationsParams {
   pageSize?: number;
   status?: QuotationStatusValue;
 }
+/**
+ * Confirms the order from the quotation page, with the owner's session (no email token needed).
+ * Idempotent: a repeat returns the same order. Errors are the same as the link's (404, 409, 410).
+ */
+export function confirmQuotation(id: string, signal?: AbortSignal): Promise<Order> {
+  return apiFetch<Order>(`/quotations/${encodeURIComponent(id)}/confirm`, {
+    method: "POST",
+    signal,
+  });
+}
+
 /** The current user's quotations, newest first. */
 export function listQuotations(
   params: ListQuotationsParams = {},

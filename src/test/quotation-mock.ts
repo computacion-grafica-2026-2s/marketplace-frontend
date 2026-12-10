@@ -63,6 +63,7 @@ export function quotationFixture(overrides: Partial<Quotation> = {}): Quotation 
     created_at: "2026-11-26T04:08:24.667895Z",
     expires_at: "2026-12-03T04:08:24.667895Z",
     order_id: null,
+    can_confirm: true,
     ...overrides,
   };
 }

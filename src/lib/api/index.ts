@@ -3,7 +3,13 @@ export { ApiError, isApiError } from "./errors";
 export type { ApiErrorDetail } from "./errors";
 export { getMe, login, logout, register, restoreSession } from "./auth";
 export { getProduct, listProductParameters, listProducts, validateConfiguration } from "./catalog";
-export { createQuotation, getQuotation, getQuotationStatus, listQuotations } from "./quotations";
+export {
+  confirmQuotation,
+  createQuotation,
+  getQuotation,
+  getQuotationStatus,
+  listQuotations,
+} from "./quotations";
 export type {
   ConfigurationValidation,
   Destination,

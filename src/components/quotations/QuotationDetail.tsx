@@ -16,6 +16,7 @@ import { describeConfiguration, type ConfigurationRow } from "@/lib/quotations/c
 import { estimateDisclaimerText, priceLineLabel } from "@/lib/quotations/snapshotText";
 import { isTerminalStatus } from "@/lib/quotations/status";
 import { useResource } from "@/lib/useResource";
+import { ConfirmQuotation } from "./ConfirmQuotation";
 import { StatusBadge } from "./StatusBadge";
 const STAGES = [
   ["procurement", "Abastecimiento"],
@@ -193,6 +194,9 @@ function Body({
       <Price quotation={quotation} />
       <Estimate quotation={quotation} />
       <Expiration quotation={quotation} />
+      {["SENT", "ACCEPTED", "EXPIRED"].includes(quotation.status) ? (
+        <ConfirmQuotation quotation={quotation} />
+      ) : null}
       {quotation.order_id ? (
         <p>
           <Link href={`/orders/${encodeURIComponent(quotation.order_id)}`}>Ver tu pedido</Link>
