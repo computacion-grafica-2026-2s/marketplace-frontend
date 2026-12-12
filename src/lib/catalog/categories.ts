@@ -34,7 +34,10 @@ const CATEGORY_ORDER = ["MUEBLE_INTERIOR", "MUEBLE_EXTERIOR", "CAJA_MUSICAL", "C
 const CATEGORY_IMAGES: Record<string, string> = {
   CAJA_MUSICAL: "/categorias/caja-musical.jpeg",
   CHASIS_DRON: "/categorias/chasis-dron.png",
+  MUEBLE_EXTERIOR: "/categorias/mueble-exterior.png",
+  MUEBLE_INTERIOR: "/categorias/mueble-interior.png",
 };
+
 
 export function categoryImage(code: string): string | null {
   return CATEGORY_IMAGES[code] ?? null;
