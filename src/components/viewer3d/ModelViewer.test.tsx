@@ -181,6 +181,24 @@ describe("ModelViewer", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
+  it("renders a GLB-only model (poster_url null) without a poster image", async () => {
+    // On-demand models have no poster: posterUrl arrives as null and the viewer still shows the GLB.
+    render(<ModelViewer url="https://bucket.test/a.glb" posterUrl={null} title="Mesa" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Frontal" })).toBeEnabled());
+    expect(engineAt(0)["load"]).toHaveBeenCalledWith(
+      "https://bucket.test/a.glb",
+      expect.anything(),
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("shows only the message when the load fails and the poster is null", async () => {
+    engines.loadImpl = () => Promise.reject(new Error("boom"));
+    render(<ModelViewer url="https://bucket.test/a.glb" posterUrl={null} title="Mesa" />);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("without WebGL shows the message and the poster, and never creates an engine", async () => {
     webgl.available = false;
     const onError = vi.fn();

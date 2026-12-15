@@ -6906,7 +6906,14 @@
             "title": "Glb Url"
           },
           "poster_url": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Poster Url"
           },
           "expires_at": {
