@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
 import type { ModelPreview as ModelPreviewState } from "@/lib/catalog/useModelPreview";
 import { ModelViewer } from "./ModelViewer";
 
@@ -10,6 +11,9 @@ export const PDF_VIEWER_NOTE =
 
 /** Shown while the model on screen belongs to the previous configuration. */
 export const UPDATING_NOTICE = "Actualizando la vista 3D…";
+
+/** Shown while the first on-demand model for a configuration is being generated. */
+export const GENERATING_NOTICE = "Generando la vista 3D…";
 
 /**
  * Shows the 3D viewer for the result of `useModelPreview`. With no model (a product without 3D
@@ -44,6 +48,19 @@ export function ModelPreview({
           </p>
         ) : null}
         <p className="model-preview-note">{PDF_VIEWER_NOTE}</p>
+      </div>
+    );
+  }
+  if (status === "loading") {
+    // The first on-demand model is still being generated, which can take several seconds. Show a
+    // clear status (announced to screen readers) while keeping the fallback image on screen.
+    return (
+      <div className="model-preview">
+        {/* `Spinner` renders a role="status" region, so screen readers announce this copy. */}
+        <div className="model-preview-generating">
+          <Spinner label={GENERATING_NOTICE} />
+        </div>
+        {fallback}
       </div>
     );
   }

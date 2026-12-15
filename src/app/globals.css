@@ -1985,6 +1985,13 @@ html[data-theme="dark"] .badge-warning {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+.model-preview-generating {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
 .product-summary-3d {
   /* The viewer, its toolbar and the parts panel can be taller than the screen: no sticky column. */
   position: static;
