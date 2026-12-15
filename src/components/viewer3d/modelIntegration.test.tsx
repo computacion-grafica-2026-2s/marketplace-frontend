@@ -98,6 +98,16 @@ describe("product page", () => {
     expect(mock.bodies[0]).toMatchObject({ width: "1200", finish: "oak" });
   });
 
+  it("shows the viewer for a GLB-only on-demand model without a poster", async () => {
+    // A free-measurement configuration is generated on demand: GLB only, poster_url is null.
+    modelHandler(() => HttpResponse.json({ ...MODEL, poster_url: null }));
+    renderProduct();
+    const viewer = await screen.findByTestId("viewer");
+    expect(viewer).toHaveAttribute("data-url", MODEL.glb_url);
+    expect(screen.queryByTestId("image-placeholder")).not.toBeInTheDocument();
+    expect(screen.getByText(PDF_VIEWER_NOTE)).toBeInTheDocument();
+  });
+
   it("asks for another model when an option changes", async () => {
     const mock = modelHandler((config) =>
       HttpResponse.json({

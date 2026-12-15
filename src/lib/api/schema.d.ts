@@ -2148,7 +2148,7 @@ export interface components {
             /** Glb Url */
             glb_url: string;
             /** Poster Url */
-            poster_url: string;
+            poster_url: string | null;
             /**
              * Expires At
              * Format: date-time

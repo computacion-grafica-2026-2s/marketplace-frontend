@@ -19,8 +19,8 @@ export interface ModelViewerPart {
 export interface ModelViewerProps {
   /** Presigned GLB URL (any origin, must allow CORS). `null` renders nothing. */
   url: string | null;
-  /** Fallback image shown when the model cannot be displayed. */
-  posterUrl?: string;
+  /** Fallback image shown when the model cannot be displayed. `null` for a GLB-only model. */
+  posterUrl?: string | null;
   parts?: ModelViewerPart[];
   /** Name of the product, used in the accessible description. */
   title: string;
