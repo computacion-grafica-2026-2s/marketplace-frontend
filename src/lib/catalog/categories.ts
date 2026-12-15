@@ -38,7 +38,6 @@ const CATEGORY_IMAGES: Record<string, string> = {
   MUEBLE_INTERIOR: "/categorias/mueble-interior.png",
 };
 
-
 export function categoryImage(code: string): string | null {
   return CATEGORY_IMAGES[code] ?? null;
 }
