@@ -1,5 +1,10 @@
 import { http, HttpResponse } from "msw";
-import type { ConfigurationValidation, Product, ProductParameter } from "@/lib/api/types";
+import type {
+  ConfigurationValidation,
+  Product,
+  ProductModel,
+  ProductParameter,
+} from "@/lib/api/types";
 import { API, errorBody } from "./api-mock";
 /** Parameter definitions of every data type. Numbers and limits are decimal strings. */
 export const parameterFixture: ProductParameter[] = [
@@ -90,6 +95,77 @@ export const extraParameter: ProductParameter = {
   is_required: true,
   display_order: 60,
 };
+/**
+ * Free-measure parameters for interior furniture: largo and ancho as NUMBER in cm with step 1,
+ * matching the backend seed (INTERIOR_DESK_3D). Each renders as a number input plus a slider.
+ */
+export const interiorMeasureFixture: ProductParameter[] = [
+  {
+    name: "largo",
+    display_name: "Largo",
+    data_type: "NUMBER",
+    default_value: "160",
+    min_value: "80",
+    max_value: "200",
+    step_value: "1",
+    unit: "cm",
+    options: null,
+    is_required: true,
+    display_order: 10,
+  },
+  {
+    name: "ancho",
+    display_name: "Ancho",
+    data_type: "NUMBER",
+    default_value: "60",
+    min_value: "40",
+    max_value: "100",
+    step_value: "1",
+    unit: "cm",
+    options: null,
+    is_required: true,
+    display_order: 20,
+  },
+];
+/** Free-measure parameters for exterior furniture (EXTERIOR_TABLE_3D ranges). */
+export const exteriorMeasureFixture: ProductParameter[] = [
+  {
+    name: "largo",
+    display_name: "Largo",
+    data_type: "NUMBER",
+    default_value: "200",
+    min_value: "120",
+    max_value: "300",
+    step_value: "1",
+    unit: "cm",
+    options: null,
+    is_required: true,
+    display_order: 10,
+  },
+  {
+    name: "ancho",
+    display_name: "Ancho",
+    data_type: "NUMBER",
+    default_value: "120",
+    min_value: "90",
+    max_value: "200",
+    step_value: "1",
+    unit: "cm",
+    options: null,
+    is_required: true,
+    display_order: 20,
+  },
+];
+export function productModelFixture(overrides: Partial<ProductModel> = {}): ProductModel {
+  return {
+    catalog_version: "20261215T080000Z-abc1234",
+    glb_url: "https://bucket.test/ondemand/desk/160x60.glb?sig=1",
+    poster_url: "https://bucket.test/ondemand/desk/160x60.jpg?sig=1",
+    expires_at: new Date(Date.now() + 900_000).toISOString(),
+    parts: [{ name: "Tablero", label: "Tablero" }],
+    ...overrides,
+  };
+}
 export const productFixture: Product = {
   id: "22222222-2222-4222-8222-222222222222",
   code: "STUDY_TABLE",
@@ -121,6 +197,8 @@ export interface CatalogMock {
   validateBodies: unknown[];
   /** Bodies received by POST /quotations. */
   quotationBodies: unknown[];
+  /** Bodies received by POST /products/:id/model, in order. */
+  modelBodies: unknown[];
 }
 export function catalogHandlers(options: {
   product?: Product;
@@ -129,8 +207,13 @@ export function catalogHandlers(options: {
   /** Maps the received configuration to the validation result. Default: always valid. */
   validate?: (configuration: Record<string, unknown>) => ConfigurationValidation;
   quotationId?: string;
+  /**
+   * Maps the received configuration to the 3D model response. Default: `productModelFixture()`.
+   * Return `null` to answer with a 404 MODEL_NOT_AVAILABLE for that configuration.
+   */
+  model?: (configuration: Record<string, unknown>) => ProductModel | null;
 }) {
-  const mock: CatalogMock = { validateBodies: [], quotationBodies: [] };
+  const mock: CatalogMock = { validateBodies: [], quotationBodies: [], modelBodies: [] };
   const product = options.product ?? productFixture;
   const handlers = [
     http.get(`${API}/products`, () => HttpResponse.json(options.products ?? productsFixture)),
@@ -142,6 +225,17 @@ export function catalogHandlers(options: {
       const body = (await request.json()) as { configuration: Record<string, unknown> };
       mock.validateBodies.push(body);
       return HttpResponse.json(options.validate ? options.validate(body.configuration) : VALID);
+    }),
+    http.post(`${API}/products/:id/model`, async ({ request }) => {
+      const body = (await request.json()) as { configuration: Record<string, unknown> };
+      mock.modelBodies.push(body);
+      const model = options.model ? options.model(body.configuration) : productModelFixture();
+      if (model === null) {
+        return HttpResponse.json(errorBody("MODEL_NOT_AVAILABLE", "No hay un modelo 3D."), {
+          status: 404,
+        });
+      }
+      return HttpResponse.json(model);
     }),
     http.post(`${API}/quotations`, async ({ request }) => {
       mock.quotationBodies.push(await request.json());

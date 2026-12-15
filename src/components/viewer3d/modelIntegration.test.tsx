@@ -79,7 +79,13 @@ function renderProduct() {
       normalized_configuration: configuration as Record<string, string | boolean>,
     }),
   });
-  server.use(...handlers);
+  // These tests install their own POST /products/:id/model via `modelHandler` (called before this)
+  // and record on `mock.bodies`. Drop the catalog mock's default model handler so it does not
+  // shadow that per-test handler (MSW resolves the most recently registered first).
+  const withoutModel = handlers.filter(
+    (handler) => !("path" in handler.info && String(handler.info.path).endsWith("/model")),
+  );
+  server.use(...withoutModel);
   render(<ProductView productId={productFixture.id as string} validationDelayMs={10} />);
   return userEvent.setup();
 }
